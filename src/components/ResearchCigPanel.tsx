@@ -564,13 +564,19 @@ export function ResearchCigPanel({ patient, result, screening }: Props) {
   const observed = compatibility.request;
   const signature = JSON.stringify([patient.id, observed, screening]);
   const request = useMemo(() => observed, [signature]);
-  const remote: RemoteState = !observed
-    ? { kind: 'unavailable', reason: compatibility.reasons.join(' ') }
-    : response?.assessment === result &&
-    response.key === signature &&
-    response.version === version
-      ? response.state
-      : { kind: "loading" };
+  const remote: RemoteState = !localDevelopment
+    ? {
+        kind: "unavailable",
+        reason:
+          "The hosted deployment does not include the research inference service.",
+      }
+    : !observed
+      ? { kind: "unavailable", reason: compatibility.reasons.join(" ") }
+      : response?.assessment === result &&
+          response.key === signature &&
+          response.version === version
+        ? response.state
+        : { kind: "loading" };
   const showPlaceholder = remote.kind !== "ready";
 
   useEffect(() => {
@@ -624,8 +630,6 @@ export function ResearchCigPanel({ patient, result, screening }: Props) {
     };
   }, [localDevelopment, request, version, result, signature]);
 
-  if (!localDevelopment) return null;
-
   const chart = remote.kind === "ready" ? remote.data : null;
 
   return (
@@ -640,15 +644,16 @@ export function ResearchCigPanel({ patient, result, screening }: Props) {
             Research Cumulative Incidence Graph (CIG)
           </h2>
           <p className="research-cig-subtitle">
-            Framingham-based research visualization · Intended PURE Philippines
-            outcome differs
+            {localDevelopment
+              ? "Framingham-based research visualization · Intended PURE Philippines outcome differs"
+              : "Hosted illustrative preview · Research-model inference service not deployed"}
           </p>
         </div>
         <button
           className="btn"
           type="button"
           onClick={() => setVersion((v) => v + 1)}
-          disabled={!observed || remote.kind === "loading"}
+          disabled={!localDevelopment || !observed || remote.kind === "loading"}
         >
           Refresh research CIG
         </button>

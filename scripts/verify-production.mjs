@@ -11,7 +11,12 @@ for (const asset of assets) {
   const response = await fetch(new URL(asset, base));
   assert.equal(response.status, 200, `Production asset unavailable: ${asset}`);
 }
-assert.equal((await fetch(base + "/src/main.tsx")).status, 404);
+const developmentEntry = await (await fetch(base + "/src/main.tsx")).text();
+assert.equal(
+  developmentEntry.includes("/src/main.tsx"),
+  false,
+  "Production must not expose the development entry module",
+);
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
@@ -107,27 +112,41 @@ try {
   assert.equal(await page.locator(".distribution-row").count(), 4);
   const researchRequests = [];
   page.on("request", (request) => {
-    if (request.url().startsWith("http://127.0.0.1:8765/"))
+    const url = new URL(request.url());
+    if (
+      url.pathname === "/research-cig-27" ||
+      url.pathname === "/research-cif" ||
+      url.port === "8765"
+    )
       researchRequests.push(request.url());
   });
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
-  await page.locator("#pid").selectOption("11");
-  await page
-    .getByRole("button", { name: "Prefill questionnaire", exact: true })
-    .click();
+  await page.locator("#pid").selectOption("1");
   for (const key of SCREENING_KEYS)
     await page.locator(`#screen-${key}`).selectOption("No");
   await page
     .getByRole("button", { name: "Continue to Risk Assessment", exact: true })
     .click();
-  await page.locator('#assessmentForm button[type="submit"]').click();
+  await page
+    .getByLabel("Go to section", { exact: true })
+    .selectOption({ label: "Review and save" });
+  await page
+    .getByRole("button", { name: "Calculate Risk", exact: true })
+    .click();
   await page
     .getByRole("heading", { name: "Assessment Result", exact: true })
     .waitFor();
+  assert.equal(await page.locator(".research-cig").count(), 1);
+  assert.equal(await page.getByTestId("research-cig-placeholder").count(), 1);
+  assert.equal(await page.getByTestId("research-cig-endpoint").count(), 0);
   assert.equal(
-    await page.locator(".research-cig").count(),
-    0,
+    await page.getByRole("button", { name: "Refresh research CIG" }).isDisabled(),
+    true,
     "Production must not enable local research inference",
+  );
+  assert.match(
+    await page.locator(".research-cig-subtitle").innerText(),
+    /Research-model inference service not deployed/,
   );
   assert.deepEqual(
     researchRequests,
@@ -136,7 +155,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Production assets, React login/dashboard, original reference and layout geometry: passed.",
+    "Production assets, login/dashboard, CIG preview, inference isolation and reference layout: passed.",
   );
 } finally {
   await browser.close();

@@ -34,8 +34,10 @@ consistency continue to use the existing response validator.
 
 Research curves are transient. They are not attached to historical assessments
 or persisted by saving the illustrative result. The ten initial saved records
-remain unchanged. Production builds disable the feature, including when served
-on loopback; no Netlify or other hosted integration was added.
+remain unchanged. Production builds display the CIG panel with a generic,
+clearly labeled illustrative preview when no verified model curve is available.
+They do not host or call the private research inference service; the Refresh
+button remains disabled. No hosted model integration was added.
 
 For the defense, run the existing private `start_research_server.ps1` from its
 `questionnaire_model` directory, and run `npm run dev -- --port 5173 --strictPort`

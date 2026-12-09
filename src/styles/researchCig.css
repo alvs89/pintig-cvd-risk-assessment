@@ -1,4 +1,4 @@
-/* Separate, local-development-only trained-model research visualizer. */
+/* Research-only CIG panel; trained-model inference remains local-development-only. */
 .research-cig{border-color:#b8d6d9!important}
 .research-cig-heading{display:flex;gap:15px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
 .research-cig-heading h2{margin:3px 0}
