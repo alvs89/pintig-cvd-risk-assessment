@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
+import { renderToStaticMarkup } from "react-dom/server";
+import { patientIdent } from "../src/components/shared.tsx";
 import { age } from "../src/utils/format.ts";
 import { band } from "../src/utils/risk.ts";
 import { phoneDigits } from "../src/utils/phone.ts";
@@ -182,4 +184,24 @@ test("role navigation, identity controls and React subscription are session base
   render();
   assert.equal(count, 1);
   assert.equal(getSnapshot(), before + 2);
+});
+test("masked patient identity renders only an accessible eye toggle", () => {
+  const previousUser = S.user,
+    previousRevealedId = S.revealedId;
+  try {
+    S.user = users[1];
+    S.revealedId = null;
+    const masked = renderToStaticMarkup(patientIdent(patients[0], false));
+    assert.ok(!masked.includes("Name hidden"));
+    assert.match(masked, /<button[^>]*aria-label="Show patient name for PNT-000001"/);
+    assert.equal((masked.match(/<button/g) || []).length, 1);
+
+    S.revealedId = patients[0].id;
+    const revealed = renderToStaticMarkup(patientIdent(patients[0], false));
+    assert.ok(revealed.includes(patients[0].first));
+    assert.match(revealed, /aria-label="Hide patient name for PNT-000001"/);
+  } finally {
+    S.user = previousUser;
+    S.revealedId = previousRevealedId;
+  }
 });

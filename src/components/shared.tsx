@@ -169,17 +169,19 @@ export function patientIdent(
         ) : (
           ""
         )}
-        <span className={shown ? "private-name" : "identity-mask"}>
-          {shown ? esc(pname(p as Patient)) : "Name hidden"}
-        </span>
+        {shown ? (
+          <span className={"private-name"}>{esc(pname(p as Patient))}</span>
+        ) : (
+          ""
+        )}
         {canReveal(p) ? (
           <>
             <button
               type={"button"}
               className={"privacy-eye"}
               data-act={"revealIdentity:" + p.id}
-              title={(shown ? "Hide" : "Reveal") + " patient name"}
-              aria-label={(shown ? "Hide" : "Reveal") + " name for " + key}
+              title={(shown ? "Hide" : "Show") + " patient name"}
+              aria-label={(shown ? "Hide" : "Show") + " patient name for " + key}
               aria-pressed={shown}
             >
               {shown ? eyeClosed : eyeOpen}
