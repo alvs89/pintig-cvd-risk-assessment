@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { VerifiedResearchCigView,stepProbabilityAt,researchCigAxisMaximum } from '../src/components/ResearchCigPanel.tsx';
 import { verifyResearchCif27,firstThresholdCrossing,research27Compatibility } from '../src/services/researchCig27.ts';
 import { MODEL27,MODEL27_SHA256,TRANSFORM27,PREDICTORS27,validateResearch27Request } from '../src/services/research27Contract.mjs';
 import { patients } from '../src/state/store.ts';
@@ -16,6 +19,37 @@ test('27-feature CIG uses exact steps and first event-time threshold crossings',
 });
 test('CIG rejects decreasing, nonfinite, incomplete, mismatched, and wrong-model outputs',()=>{
  for(const change of [r=>r.cif.probabilities[3]=.01,r=>r.risk10=.2,r=>r.cif.times[5]=3600,r=>r.cif.times[1]=0,r=>r.cif.probabilities[1]=NaN,r=>r.cif.probabilities[4]=1.2,r=>r.cif.probabilities[0]=.1,r=>r.modelVersion='7p',r=>r.modelSha256='wrong',r=>r.transformVersion='unknown',r=>r.numberOfTrees=500,r=>r.curveSource='interpolated',r=>r.cif.times.pop()]){const r=response();change(r);assert.equal(verifyResearchCif27(r),null);}
+});
+test('verified 27-predictor CIF renders through the genuine model graph view',()=>{
+ const chart=verifyResearchCif27(response());assert.ok(chart);
+ const markup=renderToStaticMarkup(React.createElement(VerifiedResearchCigView,{
+  chart,reference:.05,year:10,onReferenceChange(){},onYearChange(){},
+ }));
+ assert.match(markup,/data-testid="research-cig-risk">21\.00%/);
+ assert.match(markup,/research-cif-curve/);
+ assert.match(markup,/aria-label="10-year endpoint: 21\.00%"/);
+ assert.match(markup,/10-year endpoint · 21\.00%/);
+ assert.match(markup,/View original model-derived annual probabilities/);
+ assert.doesNotMatch(markup,/ILLUSTRATIVE PLACEHOLDER|Values are fabricated/);
+ const configuredMarkup=renderToStaticMarkup(React.createElement(VerifiedResearchCigView,{
+  chart,reference:.05,year:10,axisMaximum:.4,onReferenceChange(){},onYearChange(){},
+ }));
+ assert.match(configuredMarkup,/>40\.00%<\/text>/);
+});
+test('verified graph hover lookup uses the model CIF step values at each time',()=>{
+ const chart=verifyResearchCif27(response());assert.ok(chart);
+ assert.equal(stepProbabilityAt(chart.points,.5),.04);
+ assert.equal(stepProbabilityAt(chart.points,1),.05);
+ assert.equal(stepProbabilityAt(chart.points,3),.1);
+ assert.equal(stepProbabilityAt(chart.points,4),.21);
+ assert.equal(stepProbabilityAt(chart.points,10),chart.risk);
+});
+test('verified CIG axis scales dynamically and accepts a safe configured maximum',()=>{
+ assert.equal(researchCigAxisMaximum(.21),.25);
+ assert.equal(researchCigAxisMaximum(.75),.9);
+ assert.equal(researchCigAxisMaximum(.21,.4),.4);
+ assert.equal(researchCigAxisMaximum(.75,.4),.75);
+ assert.throws(()=>researchCigAxisMaximum(.2,0),RangeError);
 });
 test('complete current questionnaires remain blocked for known definition mismatches',()=>{
  const p=patients[0];const r={pid:p.id,ageAtAssessment:age(p.dob),researchQuestionnaire:{schema:INTAKE27_SCHEMA,age:age(p.dob),answers:{...intakes27[0].rawResponses}}};
