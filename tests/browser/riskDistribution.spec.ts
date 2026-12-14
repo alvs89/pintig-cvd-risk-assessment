@@ -15,7 +15,7 @@ for (const role of ["admin", "worker"])
     await expect(panel).toContainText(
       role === "admin" ? "Overall accessible" : "Shared assessment records",
     );
-    for (const category of ["Low", "Moderate", "High", "Very High"]) {
+    for (const category of ["Very Low", "Low", "Moderate", "High", "Very High"]) {
       const row = panel.getByRole("button", {
         name: new RegExp("^" + category + " "),
       });

@@ -89,10 +89,11 @@ for (const role of ["admin", "worker"]) {
       await expect(page.locator("tbody tr")).toHaveCount(11);
       await page.locator("#reportType").selectOption("Assessments");
       for (const [category, count] of [
+        ["Very Low", 2],
         ["Low", 2],
-        ["Moderate", 2],
+        ["Moderate", 3],
         ["High", 3],
-        ["Very High", 3],
+        ["Very High", 0],
       ] as const) {
         await page.locator("#reportCategory").selectOption(category);
         await expect(page.locator("tbody tr")).toHaveCount(count);

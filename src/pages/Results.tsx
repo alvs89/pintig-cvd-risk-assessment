@@ -66,16 +66,24 @@ export function ResultsPage() {
           </div>
           <div className={"threshold-box"}>
             <div className={"threshold-title"}>
-              {"Risk Classification Thresholds"}
+              {"WHO Five-Tier Category Reference (Display Only)"}
             </div>
             <div className={"threshold-grid"}>
+              <div
+                className={
+                  "threshold-item" + (r.band === "Very Low" ? " active" : "")
+                }
+              >
+                <span className={"label"}>{"Very Low"}</span>
+                <span className={"range"}>{"< 5%"}</span>
+              </div>
               <div
                 className={
                   "threshold-item" + (r.band === "Low" ? " active" : "")
                 }
               >
                 <span className={"label"}>{"Low"}</span>
-                <span className={"range"}>{"< 5%"}</span>
+                <span className={"range"}>{"5% to < 10%"}</span>
               </div>
               <div
                 className={
@@ -83,7 +91,7 @@ export function ResultsPage() {
                 }
               >
                 <span className={"label"}>{"Moderate"}</span>
-                <span className={"range"}>{"5% to < 10%"}</span>
+                <span className={"range"}>{"10% to < 20%"}</span>
               </div>
               <div
                 className={
@@ -91,7 +99,7 @@ export function ResultsPage() {
                 }
               >
                 <span className={"label"}>{"High"}</span>
-                <span className={"range"}>{"10% to < 20%"}</span>
+                <span className={"range"}>{"20% to < 30%"}</span>
               </div>
               <div
                 className={
@@ -99,9 +107,13 @@ export function ResultsPage() {
                 }
               >
                 <span className={"label"}>{"Very High"}</span>
-                <span className={"range"}>{"≥ 20%"}</span>
+                <span className={"range"}>{"≥ 30%"}</span>
               </div>
             </div>
+            <p className="tiny muted">
+              WHO 2019 category cutoffs label this illustrative estimate; PINTIG
+              does not calculate the WHO risk model.
+            </p>
           </div>
           <h3>{"Intended research outcome"}</h3>
           <p className={"tiny"}>

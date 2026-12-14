@@ -46,7 +46,7 @@ test("reference example uses full-precision supplied CIF and independent levels"
   assert.equal(referenceMarker(data.annual, 0.1), undefined);
   assert.equal(referenceMarker(data.annual, 0.2), undefined);
 });
-test("exact 5%, 10%, 20% equality and final-year crossings are included", () => {
+test("WHO five-tier 5%, 10%, 20% and 30% reference equality and crossings are included", () => {
   for (const reference of [0.05, 0.1, 0.2]) {
     const data = ready(
       make({
@@ -80,7 +80,7 @@ test("display rounding cannot make a reference level reached", () => {
     0.0499999,
   );
   assert.equal(referenceMarker(data.annual, 0.05), undefined);
-  assert.equal(band(0.0499999), "Low");
+  assert.equal(band(0.0499999), "Very Low");
 });
 test("months and explicitly defined day units preserve annual evaluations", () => {
   for (const [timeUnit, factor, extra] of [
@@ -173,9 +173,9 @@ test("ten-year mismatches and band-changing numerical discrepancies are rejected
     "risk-mismatch",
   );
   const data = ready();
-  for (const ref of [0.05, 0.1, 0.2]) {
+  for (const ref of [0.05, 0.1, 0.2, 0.3]) {
     referenceMarker(data.annual, ref);
-    assert.equal(band(0.081), "Moderate");
+    assert.equal(band(0.081), "Low");
   }
 });
 test("unsupported starting times are not filled with invented annual points", () => {

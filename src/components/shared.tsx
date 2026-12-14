@@ -34,9 +34,13 @@ export const tag = (text: string) => (
         ? "veryhigh"
         : text === "High"
           ? "high"
-          : text === "Low" || text === "Active"
-            ? "low"
-            : "")
+          : text === "Moderate"
+            ? "moderate"
+            : text === "Very Low"
+              ? "verylow"
+              : text === "Low" || text === "Active"
+                ? "low"
+                : "")
     }
   >
     {text}

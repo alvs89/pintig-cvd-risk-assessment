@@ -66,7 +66,7 @@ test("illustrative results show proposed factor-specific rules without clinical 
     name: "Further Assessment Guidance",
   });
   await expect(panel).toContainText("Educational follow-up considerations");
-  await expect(panel).toContainText("High risk grouping");
+  await expect(panel).toContainText("Moderate risk grouping");
   await expect(panel.locator(".further-assessment-rule").first()).toBeHidden();
   await panel.locator("summary").click();
   await expect(panel).toContainText("Recorded BP: 145/92 mmHg");
@@ -89,7 +89,7 @@ test("illustrative results show proposed factor-specific rules without clinical 
   ).toBeVisible();
 });
 
-test("moderate illustrative results show an educational summary without adding personalized follow-up rules", async ({
+test("low illustrative results show an educational summary without adding personalized follow-up rules", async ({
   page,
 }) => {
   await page.goto("/");
@@ -155,10 +155,10 @@ test("very-high illustration prioritizes review of actual recorded factors and w
 });
 
 for (const [pid, category, opening] of [
-  ["3", "Low", "Provide general cardiovascular health education"],
-  ["2", "Moderate", "Discuss modifiable cardiovascular risk factors"],
-  ["1", "High", "Recommend a comprehensive cardiovascular risk review"],
-  ["10", "Very High", "Prioritize review by a qualified clinician"],
+  ["3", "Very Low", "Provide general cardiovascular health education"],
+  ["2", "Low", "Provide general cardiovascular health education"],
+  ["1", "Moderate", "Discuss modifiable cardiovascular risk factors"],
+  ["10", "High", "Recommend a comprehensive cardiovascular risk review"],
 ]) {
   test(`${category}: concise summary precedes collapsed keyboard-accessible complete guidance`, async ({
     page,

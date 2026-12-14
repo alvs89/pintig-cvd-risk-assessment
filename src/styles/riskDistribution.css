@@ -68,6 +68,7 @@
   background: #087d81;
   border-radius: inherit;
 }
+.distribution-row.risk-very-low { --category-color: #176b45; }
 .distribution-row.risk-low { --category-color: #24804a; }
 .distribution-row.risk-moderate { --category-color: #9a6a0a; }
 .distribution-row.risk-high { --category-color: #c45b15; }

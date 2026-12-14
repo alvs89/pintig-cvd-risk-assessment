@@ -203,6 +203,7 @@ export function VerifiedResearchCigView({
             <option value={0.05}>5%</option>
             <option value={0.1}>10%</option>
             <option value={0.2}>20%</option>
+            <option value={0.3}>30%</option>
           </select>
         </label>
         <label>
@@ -283,7 +284,7 @@ export function VerifiedResearchCigView({
               </text>
             ))}
             <path d={curve} className="research-cif-curve" />
-            {[0.05, 0.1, 0.2].map((threshold) => (
+            {[0.05, 0.1, 0.2, 0.3].map((threshold) => (
               <line
                 key={threshold}
                 aria-label={`${threshold * 100}% probability reference`}

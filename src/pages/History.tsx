@@ -66,7 +66,7 @@ export function HistoryPage() {
             aria-label={"Risk category"}
           >
             {withKeys(
-              ["All", "Low", "Moderate", "High", "Very High"].map(
+              ["All", "Very Low", "Low", "Moderate", "High", "Very High"].map(
                 (a, _index) => (
                   <Fragment key={_index}>
                     <option

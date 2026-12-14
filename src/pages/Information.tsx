@@ -165,7 +165,10 @@ export function AboutPage() {
     ["Baseline eligibility", "Ages 35–70"],
     ["Competing event", "Non-cardiovascular death"],
     ["Assessment type", "Non-laboratory"],
-    ["Risk categories", "Low, Moderate, High, Very High"],
+    [
+      "Risk categories",
+      "WHO 2019 display bands: Very Low <5%, Low 5–<10%, Moderate 10–<20%, High 20–<30%, Very High ≥30%. PINTIG does not calculate the WHO risk model.",
+    ],
   ];
   return (
     <>

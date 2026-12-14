@@ -16,19 +16,21 @@ const approval = {
 };
 test("all unrounded boundary values use the centralized category and correct message", () => {
   const expected = [
-    [0, "Low"],
-    [0.049999999, "Low"],
-    [0.05, "Moderate"],
-    [0.050000001, "Moderate"],
-    [0.099999999, "Moderate"],
-    [0.1, "High"],
-    [0.100000001, "High"],
-    [0.199999999, "High"],
-    [0.2, "Very High"],
-    [0.200000001, "Very High"],
+    [0, "Very Low"],
+    [0.049999999, "Very Low"],
+    [0.05, "Low"],
+    [0.050000001, "Low"],
+    [0.099999999, "Low"],
+    [0.1, "Moderate"],
+    [0.100000001, "Moderate"],
+    [0.199999999, "Moderate"],
+    [0.2, "High"],
+    [0.299999999, "High"],
+    [0.3, "Very High"],
     [1, "Very High"],
   ];
   const starts = {
+    "Very Low": "Provide general",
     Low: "Provide general",
     Moderate: "Discuss modifiable",
     High: "Recommend a comprehensive",
@@ -66,21 +68,21 @@ test("invalid risk, inconsistent categories, failures and unapproved outputs nev
   assert.equal(furtherAssessment(0.123, "Low", approval).status, "unavailable");
   assert.equal(furtherAssessment(0.123, "High").status, "unavailable");
   assert.equal(
-    furtherAssessment(0.123, "High", {
+    furtherAssessment(0.123, "Moderate", {
       ...approval,
       clinicallyReviewedRules: false,
     }).status,
     "unavailable",
   );
   assert.equal(
-    furtherAssessment(0.123, "High", {
+    furtherAssessment(0.123, "Moderate", {
       ...approval,
       modelVersion: "PROVISIONAL-500",
     }).status,
     "unavailable",
   );
   assert.equal(
-    furtherAssessment(0.123, "High", approval, "failed").status,
+    furtherAssessment(0.123, "Moderate", approval, "failed").status,
     "unavailable",
   );
   assert.equal(
@@ -90,14 +92,14 @@ test("invalid risk, inconsistent categories, failures and unapproved outputs nev
 });
 test("historical messages are preserved without recomputing old rule versions", () => {
   const stored = {
-    ...furtherAssessment(0.123, "High", approval).guidance,
+    ...furtherAssessment(0.123, "Moderate", approval).guidance,
     ruleVersion: "EARLIER-RULES",
     message: "Original recorded communication.",
   };
   const result = storedFurtherAssessment(
     stored,
     0.123,
-    "High",
+    "Moderate",
     approval.modelVersion,
   );
   assert.equal(result.status, "ready");
@@ -105,15 +107,15 @@ test("historical messages are preserved without recomputing old rule versions", 
   for (const [risk, category, model] of [
     [NaN, "High", approval.modelVersion],
     [0.123, "Low", approval.modelVersion],
-    [0.13, "High", approval.modelVersion],
-    [0.123, "High", "DIFFERENT"],
+    [0.13, "Moderate", approval.modelVersion],
+    [0.123, "Moderate", "DIFFERENT"],
   ])
     assert.equal(
       storedFurtherAssessment(stored, risk, category, model).status,
       "unavailable",
     );
   assert.equal(
-    storedFurtherAssessment(undefined, 0.123, "High", "ILLUSTRATIVE-0.2")
+    storedFurtherAssessment(undefined, 0.123, "Moderate", "ILLUSTRATIVE-0.2")
       .status,
     "unavailable",
   );
@@ -161,5 +163,5 @@ test("presentation summaries reuse category messages without enabling clinically
   }
   for (const risk of [undefined, null, NaN, Infinity, -0.01, 1.01, "0.2"])
     assert.equal(generalGuidanceMessage(risk, "Very High"), undefined);
-  assert.equal(generalGuidanceMessage(0.05, "Low"), undefined);
+  assert.equal(generalGuidanceMessage(0.05, "Very Low"), undefined);
 });

@@ -2,7 +2,7 @@ import type { AssessmentInputs, RiskBand } from "../types/domain";
 import { band } from "../utils/risk";
 
 /** Educational prototype only; NOT clinical rule approval or model validation. */
-export const PROTOTYPE_FOLLOWUP_VERSION = "PROTOTYPE-FOLLOWUP-1.0";
+export const PROTOTYPE_FOLLOWUP_VERSION = "PROTOTYPE-FOLLOWUP-1.1";
 export const PROTOTYPE_FOLLOWUP_MODEL = "ILLUSTRATIVE-0.2";
 
 export interface PrototypeFollowUpAction {
@@ -14,7 +14,7 @@ export interface PrototypeFollowUpAction {
 export interface PrototypeFollowUpSnapshot {
   source: "illustrative-prototype";
   probability: number;
-  category: "High" | "Very High";
+  category: "Moderate" | "High" | "Very High";
   modelVersion: typeof PROTOTYPE_FOLLOWUP_MODEL;
   ruleVersion: typeof PROTOTYPE_FOLLOWUP_VERSION;
   introduction: string;
@@ -68,7 +68,7 @@ export function prototypeFollowUp(
         "Further assessment guidance is unavailable. Review the assessment information and model status.",
     };
 
-  const categoryName = category as "High" | "Very High";
+  const categoryName = category as "Moderate" | "High" | "Very High";
   const actions: PrototypeFollowUpAction[] = [];
   const add = (
     id: string,
@@ -81,14 +81,21 @@ export function prototypeFollowUp(
     add(
       "LEVEL-VERY-HIGH",
       "Discuss a comprehensive clinician-led cardiovascular risk review",
-      "Illustrative ten-year risk category: Very High (20% or higher)",
+      "Illustrative ten-year risk category: Very High (30% or higher)",
       "A qualified healthcare professional could review the combined history, repeat relevant measurements, and determine whether additional clinical or laboratory evaluation is appropriate. The category alone does not establish a referral urgency or treatment plan.",
     );
-  else
+  else if (categoryName === "High")
     add(
       "LEVEL-HIGH",
       "Discuss further cardiovascular assessment",
-      "Illustrative ten-year risk category: High (10% to below 20%)",
+      "Illustrative ten-year risk category: High (20% to below 30%)",
+      "Discuss the recorded risk factors with a qualified healthcare professional, who can decide whether further clinical or laboratory evaluation is appropriate. This illustrative percentage is not a validated referral threshold.",
+    );
+  else
+    add(
+      "LEVEL-MODERATE",
+      "Discuss further cardiovascular assessment",
+      "Illustrative ten-year risk category: Moderate (10% to below 20%)",
       "Discuss the recorded risk factors with a qualified healthcare professional, who can decide whether further clinical or laboratory evaluation is appropriate. This illustrative percentage is not a validated referral threshold.",
     );
 

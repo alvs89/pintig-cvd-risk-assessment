@@ -178,7 +178,7 @@ export function referenceMarker(
   annual: readonly CifPoint[],
   reference: ReferenceProbability,
 ): CifPoint | undefined {
-  if (![0.05, 0.1, 0.2].includes(reference)) return undefined;
+  if (![0.05, 0.1, 0.2, 0.3].includes(reference)) return undefined;
   return annual.find(
     (point) =>
       point.year >= 1 &&

@@ -122,7 +122,12 @@ export function CumulativeIncidencePanel({
             value={reference}
             onChange={(event) => {
               const value = Number(event.target.value);
-              if (value === 0.05 || value === 0.1 || value === 0.2)
+              if (
+                value === 0.05 ||
+                value === 0.1 ||
+                value === 0.2 ||
+                value === 0.3
+              )
                 setReference(value);
             }}
             aria-describedby={id + "-reference-help"}
@@ -130,6 +135,7 @@ export function CumulativeIncidencePanel({
             <option value={0.05}>5%</option>
             <option value={0.1}>10%</option>
             <option value={0.2}>20%</option>
+            <option value={0.3}>30%</option>
           </select>
         </div>
         <div className="cif-control">
@@ -148,9 +154,9 @@ export function CumulativeIncidencePanel({
         </div>
       </div>
       <p id={id + "-reference-help"} className="cif-help">
-        These percentages match PINTIG’s provisional ten-year cutoffs
-        numerically. Selecting a reference does not change the ten-year risk
-        category.
+        These WHO 2019 category thresholds are shown as curve references only.
+        The displayed risk estimate is illustrative and is not calculated by
+        the WHO model.
       </p>
       <div
         className="cif-marker-status"

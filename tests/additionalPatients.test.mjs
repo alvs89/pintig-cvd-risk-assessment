@@ -13,13 +13,13 @@ import { isFictionalIntakePatient } from "../src/services/researchCig.ts";
 import { age } from "../src/utils/format.ts";
 import { band } from "../src/utils/risk.ts";
 
-test("eight complete fictional cases use actual calculator outputs and all four categories", () => {
+test("eight complete fictional cases use actual calculator outputs and balanced five-tier categories", () => {
   const added = createAdditionalPopulation();
   assert.equal(added.patients.length, 8);
   assert.equal(added.records.length, 8);
   assert.deepEqual(
     riskDistribution(added.records).categories.map((c) => c.count),
-    [2, 2, 2, 2],
+    [2, 2, 2, 2, 0],
   );
   for (const p of added.patients) {
     const r = added.records.find((r) => r.pid === p.id);
@@ -72,6 +72,7 @@ test("initialization is repeatable, original records remain, and distribution in
       [2, 20],
       [3, 30],
       [3, 30],
+      [0, 0],
     ],
   );
   const p = patients.find((p) => p.id === 8),

@@ -61,15 +61,17 @@ const inputs = {
   fruitVeg: "3",
 };
 
-test("unrounded probabilities use the approved four boundaries", () => {
+test("unrounded probabilities use the WHO five-tier display boundaries", () => {
   for (const [risk, expected] of [
-    [0, "Low"],
-    [0.0499999, "Low"],
-    [0.05, "Moderate"],
-    [0.0999999, "Moderate"],
-    [0.1, "High"],
-    [0.1999999, "High"],
-    [0.2, "Very High"],
+    [0, "Very Low"],
+    [0.0499999, "Very Low"],
+    [0.05, "Low"],
+    [0.0999999, "Low"],
+    [0.1, "Moderate"],
+    [0.1999999, "Moderate"],
+    [0.2, "High"],
+    [0.2999999, "High"],
+    [0.3, "Very High"],
     [1, "Very High"],
   ])
     assert.equal(band(risk), expected);
@@ -139,7 +141,7 @@ test("saved snapshots preserve continuous risk and copy versioned inputs and rul
   assert.equal(snapshot.band, band(prediction.risk));
   assert.equal(snapshot.model, "ILLUSTRATIVE-0.2");
   assert.equal(snapshot.guidanceVersion, GUIDANCE_VERSION);
-  assert.equal(snapshot.riskBandVersion, "PINTIG-BANDS-1.0");
+  assert.equal(snapshot.riskBandVersion, "WHO-2019-CVD-CATEGORIES-1.0");
   assert.equal(snapshot.explanationVersion, "ILLUSTRATIVE-FACTORS-1.0");
 });
 test("derivations retain BMI precision, alcohol and rounded activity totals", () => {

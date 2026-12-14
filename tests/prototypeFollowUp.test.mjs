@@ -17,10 +17,12 @@ test("full precision >=10% threshold and category boundaries control illustratio
     assert.equal(response.status, "below-threshold");
   }
   for (const [risk, category] of [
-    [0.1, "High"],
-    [0.100000001, "High"],
-    [0.199999999, "High"],
-    [0.2, "Very High"],
+    [0.1, "Moderate"],
+    [0.100000001, "Moderate"],
+    [0.199999999, "Moderate"],
+    [0.2, "High"],
+    [0.299999999, "High"],
+    [0.3, "Very High"],
     [0.999, "Very High"],
     [1, "Very High"],
   ]) {
@@ -29,16 +31,16 @@ test("full precision >=10% threshold and category boundaries control illustratio
     assert.equal(response.guidance.probability, risk);
     assert.equal(response.guidance.category, category);
     assert.equal(response.guidance.ruleVersion, PROTOTYPE_FOLLOWUP_VERSION);
-    assert.equal(response.guidance.actions[0].id, category === "High" ? "LEVEL-HIGH" : "LEVEL-VERY-HIGH");
+    assert.equal(response.guidance.actions[0].id, category === "Very High" ? "LEVEL-VERY-HIGH" : category === "High" ? "LEVEL-HIGH" : "LEVEL-MODERATE");
   }
 });
 
 test("patient-specific findings generate practical proposed actions", () => {
-  const response = prototypeFollowUp(0.172, "High", inputs());
+  const response = prototypeFollowUp(0.172, "Moderate", inputs());
   assert.equal(response.status, "ready");
   const rules = response.guidance.actions;
   for (const id of [
-    "LEVEL-HIGH", "BP-RECHECK", "SMOKING", "DIABETES", "BP-MEDICATION",
+    "LEVEL-MODERATE", "BP-RECHECK", "SMOKING", "DIABETES", "BP-MEDICATION",
     "BODY-MASS", "ACTIVITY", "SALT", "PRODUCE", "ALCOHOL", "FAMILY",
   ]) assert.ok(rules.some((item) => item.id === id), "Missing " + id);
   const bp = rules.find((item) => item.id === "BP-RECHECK");
@@ -58,10 +60,10 @@ test("only recorded conditions trigger their corresponding actions", () => {
     sbp: "118", dbp: "76", bmi: "23.4",
     mode: "extended", family: "No",
   };
-  const result = prototypeFollowUp(0.2, "Very High", baseline);
+  const result = prototypeFollowUp(0.2, "High", baseline);
   assert.equal(result.status, "ready");
-  assert.deepEqual(result.guidance.actions.map((x) => x.id), ["LEVEL-VERY-HIGH"]);
-  const withoutActivity = prototypeFollowUp(0.11, "High", {
+  assert.deepEqual(result.guidance.actions.map((x) => x.id), ["LEVEL-HIGH"]);
+  const withoutActivity = prototypeFollowUp(0.11, "Moderate", {
     ...inputs(),
     mode: "observed",
     activityMinutes: "",
@@ -71,7 +73,7 @@ test("only recorded conditions trigger their corresponding actions", () => {
   assert.equal(withoutActivity.status, "ready");
   assert.ok(withoutActivity.guidance.actions.every((item) =>
     !["ACTIVITY", "SALT", "PRODUCE", "ALCOHOL", "FAMILY"].includes(item.id)));
-  const changed = prototypeFollowUp(0.11, "High", {
+  const changed = prototypeFollowUp(0.11, "Moderate", {
     ...inputs(), sbp: "124", dbp: "75", currentSmoking: "No",
   });
   assert.equal(changed.status, "ready");
@@ -82,18 +84,18 @@ test("invalid, mismatched, or unverified inputs refuse rule-based follow-up", ()
   for (const risk of [null, undefined, NaN, Infinity, -0.1, 1.01, "0.15"]) {
     assert.equal(prototypeFollowUp(risk, "High", inputs()).status, "unavailable");
   }
-  assert.equal(prototypeFollowUp(0.15, "Moderate", inputs()).status, "unavailable");
-  assert.equal(prototypeFollowUp(0.15, "High", undefined).status, "unavailable");
-  assert.equal(prototypeFollowUp(0.15, "High", { ...inputs(), verified: "No" }).status, "unavailable");
-  assert.equal(prototypeFollowUp(0.15, "High", { ...inputs(), prior: "Yes" }).status, "unavailable");
-  assert.equal(prototypeFollowUp(0.15, "High", inputs(), "PROVISIONAL-RSF-500").status, "unavailable");
+  assert.equal(prototypeFollowUp(0.15, "High", inputs()).status, "unavailable");
+  assert.equal(prototypeFollowUp(0.15, "Moderate", undefined).status, "unavailable");
+  assert.equal(prototypeFollowUp(0.15, "Moderate", { ...inputs(), verified: "No" }).status, "unavailable");
+  assert.equal(prototypeFollowUp(0.15, "Moderate", { ...inputs(), prior: "Yes" }).status, "unavailable");
+  assert.equal(prototypeFollowUp(0.15, "Moderate", inputs(), "PROVISIONAL-RSF-500").status, "unavailable");
 });
 
 test("new saved high-risk records freeze the illustrated guidance; old snapshots stay untouched", () => {
   const result = {
     pid: 1,
     risk: 0.172,
-    band: "High",
+    band: "Moderate",
     bmi: 29.1,
     ageAtAssessment: 58,
     inputs: inputs(),

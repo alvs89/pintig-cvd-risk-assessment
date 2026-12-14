@@ -57,16 +57,17 @@ year is an annual reference horizon, not a predicted event date or a new risk ba
 ## Presentation and records
 
 `CumulativeIncidencePanel` appears after the primary risk/factor panels in live
-results and after risk/metadata panels in saved records. It provides 5%, 10%, 20%
-reference selection, supported-year inspection, a step curve, an accessible data
+results and after risk/metadata panels in saved records. It provides 5%, 10%, 20%,
+and 30% WHO 2019 category reference selection, supported-year inspection, a step curve, an accessible data
 table, textual interpretation and neutral unavailable/loading states. Unreached
 references draw no line or marker and do not expand the vertical axis.
 
 New snapshots copy verified compatible curves and endpoint metadata without recalculation.
 Invalid curves are withheld without preventing assessment saving.
 Historical display also checks the stored model version. Records without curves
-remain unavailable; they are never recalculated with a different model. Existing
-guidance, eligibility and risk classification are unchanged.
+remain unavailable; they are never recalculated with a different model. The WHO
+reference levels are visualization markers only; they do not classify or
+recalculate the active model prediction.
 
 No backend, database, R model or new questionnaire is implemented by this feature.
 Production functionality with patient-specific curves remains dependent on the

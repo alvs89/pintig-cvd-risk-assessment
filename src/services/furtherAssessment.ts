@@ -1,7 +1,7 @@
 import type { RiskBand } from "../types/domain";
 import { band } from "../utils/risk";
 
-export const FURTHER_ASSESSMENT_VERSION = "FURTHER-ASSESSMENT-1.0";
+export const FURTHER_ASSESSMENT_VERSION = "FURTHER-ASSESSMENT-1.1";
 export interface FurtherAssessmentSnapshot {
   validatedModel: true;
   clinicallyReviewedRules: true;
@@ -16,6 +16,7 @@ export type FurtherAssessmentResult =
   | { status: "ready"; guidance: FurtherAssessmentSnapshot }
   | { status: "unavailable" | "loading"; reason: string };
 const messages: Record<RiskBand, string> = {
+  "Very Low": "Provide general cardiovascular health education. Individual symptoms, diagnoses, and clinical findings still require appropriate assessment regardless of this estimate.",
   Low: "Provide general cardiovascular health education and review relevant individual risk factors when appropriate. Additional clinical assessment may still be necessary depending on the patient's health history and clinical findings.",
   Moderate:
     "Discuss modifiable cardiovascular risk factors and appropriate preventive monitoring. Consider additional clinical assessment based on the patient's blood-pressure measurements, medical history, and other relevant findings.",

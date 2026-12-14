@@ -316,7 +316,9 @@ table td .identity-mask{color:#334155;font-size:13px}
 .field input,.field select,.search,textarea{color:#1f2937}
 .field input::placeholder,.phone-field .phone-control input::placeholder,.search::placeholder,textarea::placeholder{color:#64748b;opacity:1}
 .patient-baseline dd.empty-value{color:#475569}
-.tag:not(.high):not(.veryhigh):not(.low){color:#14555a}
+.tag:not(.high):not(.veryhigh):not(.moderate):not(.verylow):not(.low){color:#14555a}
+.tag.moderate{background:#fff2d9;color:#8a5a00}
+.tag.verylow{background:#e4f7eb;color:#176b45}
 /* Interactive controls remain recognizable and distinct from read-only data. */
 .btn:not(.primary):not(.dark):not(.danger),button.link{color:#14565e}
 .privacy-eye{color:#164e63}

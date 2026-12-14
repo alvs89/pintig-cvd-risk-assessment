@@ -79,8 +79,9 @@ export function RiskDistributionChart({
         </p>
       )}
       <p className="distribution-note">
-        Risk categories are not diagnoses. Current assessment estimates are
-        illustrative.
+        Risk categories are not diagnoses. WHO 2019 cutoffs group the current
+        illustrative PINTIG estimates for display; PINTIG does not calculate the
+        WHO risk model.
       </p>
     </section>
   );

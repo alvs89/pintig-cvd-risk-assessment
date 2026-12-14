@@ -131,7 +131,7 @@ The frontend uses **illustrative calculations**, not a trained competing-risk RS
 or clinically validated prediction. Its intended research scope remains first major
 cardiovascular event within 10 years, ages 35–70 at baseline, with non-CVD death as
 the intended competing event. Display categories use the unrounded probability:
-Low <5%, Moderate 5–<10%, High 10–<20%, Very High ≥20%.
+WHO 2019 display bands: Very Low <5%, Low 5–<10%, Moderate 10–<20%, High 20–<30%, Very High ≥30%, following the [WHO 2019 cardiovascular risk chart ranges](https://www.who.int/docs/default-source/ncds/19tlgh0153-appendix2.pdf). These bands label the illustrative PINTIG estimate only; PINTIG does not calculate the WHO risk model.
 
 No production Python/FastAPI backend or PostgreSQL database has been implemented.
 Local research datasets, R modeling scripts, and fitted research artifacts exist

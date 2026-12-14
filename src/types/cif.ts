@@ -54,4 +54,4 @@ export type CifValidation =
       outcomeLabel: string;
       outcomeDefinition: string;
     };
-export type ReferenceProbability = 0.05 | 0.1 | 0.2;
+export type ReferenceProbability = 0.05 | 0.1 | 0.2 | 0.3;

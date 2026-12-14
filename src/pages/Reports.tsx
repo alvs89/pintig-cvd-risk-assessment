@@ -45,7 +45,7 @@ export function ReportsPage() {
               )}
             >
               {withKeys(
-                ["All", "Low", "Moderate", "High", "Very High"].map(
+                ["All", "Very Low", "Low", "Moderate", "High", "Very High"].map(
                   (x, _index) => (
                     <Fragment key={_index}>
                       <option
