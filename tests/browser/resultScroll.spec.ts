@@ -11,7 +11,8 @@ for (const width of [1440, 820, 390]) {
       route.abort(),
     );
     await page.goto("/");
-    await page.locator('[data-act="workerDemo"]').click();
+    await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
     await page.locator('button[type="submit"]').click();
     await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
     await page.locator("#pid").selectOption("1");

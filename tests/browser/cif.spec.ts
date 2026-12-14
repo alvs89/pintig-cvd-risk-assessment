@@ -161,7 +161,8 @@ test("existing live and historical assessments omit unavailable CIF panels", asy
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:Assessment History"]').click();
   await page.getByRole("button", { name: "View", exact: true }).first().click();

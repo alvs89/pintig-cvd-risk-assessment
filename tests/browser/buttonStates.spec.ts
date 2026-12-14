@@ -8,8 +8,8 @@ test("button variants use readable navy text on a light hover background", async
   page,
 }) => {
   await page.goto("/");
-  await checkHover(page.locator('[data-act="adminDemo"]'));
-  await page.locator('[data-act="adminDemo"]').click();
+  await page.locator("#email").fill("admin@pintig.demo");
+  await page.locator("#password").fill("Admin123!");
   await checkHover(page.locator('button[type="submit"]'));
   await page.locator('button[type="submit"]').click();
   await checkHover(page.locator('.sidebar [data-act="nav:Reports"]'));

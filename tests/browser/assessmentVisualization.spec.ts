@@ -3,7 +3,8 @@ import { test, expect } from "@playwright/test";
 
 test("live results display automatic probability and signed-factor graphs without fabricated CIF", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");
@@ -29,7 +30,8 @@ test("live results display automatic probability and signed-factor graphs withou
 
 test("historical results show saved probability only without reconstructing factors", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:Assessment History"]').click();
   await page.locator('[data-act="record:1"]').click();

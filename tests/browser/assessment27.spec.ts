@@ -22,7 +22,8 @@ for (const viewport of [
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
-    await page.locator('[data-act="workerDemo"]').click();
+    await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
     await page.locator('#loginForm button[type="submit"]').click();
     await page.locator('[data-act="nav:New Risk Assessment"]').first().click();
     // Patient 11 is intentionally left without seeded answers for manual entry.

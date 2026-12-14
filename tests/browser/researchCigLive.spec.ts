@@ -34,7 +34,8 @@ for (const role of ["worker", "admin"]) {
     test.setTimeout(300000);
     page.setDefaultTimeout(15000);
     await page.goto("/");
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await page.locator("#email").fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     const originalRecords = await savedRecords(page);
     const outputs: unknown[] = [];

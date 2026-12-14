@@ -14,7 +14,8 @@ test("screening is mandatory, immediate, correctable, patient-bound and responsi
     return route.fulfill({ status: 503, body: "unavailable" });
   });
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");
@@ -108,7 +109,8 @@ test("screening is mandatory, immediate, correctable, patient-bound and responsi
   ).toBeVisible();
   await expect.poll(() => calls).toBe(1);
   await page.reload();
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");
@@ -120,7 +122,8 @@ test("patient changes revoke confirmation and required markers follow editable a
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");
@@ -167,7 +170,8 @@ for (const role of ["admin", "worker"]) {
       return route.fulfill({ status: 503, body: "unavailable" });
     });
     await page.goto("/");
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await page.locator("#email").fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
     const patient = page.locator("#pid");

@@ -3,7 +3,8 @@ test("Reports has compact counts, responsive controls and working filters", asyn
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="adminDemo"]').click();
+  await page.locator("#email").fill("admin@pintig.demo");
+  await page.locator("#password").fill("Admin123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:Reports"]').click();
   await expect(page.locator(".report-count")).toHaveText("(11 records found)");

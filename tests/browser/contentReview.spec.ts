@@ -15,10 +15,23 @@ for (const role of ["admin", "worker"]) {
     await page.goto("/");
     await expect(
       page.getByText(
-        "Practice sign-in shortcuts fill a fictional account. They do not verify your identity.",
+        "Enter your account credentials. Your account determines your access level.",
       ),
     ).toBeVisible();
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await expect(page.locator('[data-act="adminDemo"]')).toHaveCount(0);
+    await expect(page.locator('[data-act="workerDemo"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Having trouble signing in?" }),
+    ).toBeVisible();
+    await expect(page.locator(".password-help")).toContainText(
+      "Never send your password by email or message.",
+    );
+    await page.getByRole("button", { name: "Back to sign in" }).click();
+    await page
+      .locator("#email")
+      .fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     await expect(
       page.getByRole("button", { name: "Switch account", exact: true }),
@@ -29,7 +42,7 @@ for (const role of ["admin", "worker"]) {
     ).toHaveCount(0);
     await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
     await page.locator("#pid").selectOption("1");
-  await completePreAssessment(page);
+    await completePreAssessment(page);
     await expect(
       page.getByText(
         "Practice responses for this fictional patient. Review before submitting.",
@@ -38,7 +51,7 @@ for (const role of ["admin", "worker"]) {
     await page
       .getByRole("button", { name: "Prefill questionnaire", exact: true })
       .click();
-  await completePreAssessment(page);
+    await completePreAssessment(page);
     await page.locator('#assessmentForm button[type="submit"]').click();
     await expect(
       page.getByText(

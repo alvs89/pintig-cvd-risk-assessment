@@ -4,7 +4,8 @@ import { completePreAssessment } from './preAssessmentHelpers';
 for (const width of [1440, 390]) test(`section shortcuts preserve responses and recover from errors at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('#loginForm button[type="submit"]').click();
   await page.locator('[data-act="nav:New Risk Assessment"]').first().click();
   await page.locator('#pid').selectOption('1');

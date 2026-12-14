@@ -8,7 +8,8 @@ for (const width of [1440, 820, 390])
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("http://127.0.0.1:8765/research-cif", (r) => r.abort());
     await page.goto("/");
-    await page.locator('[data-act="workerDemo"]').click();
+    await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
     await page.locator('button[type="submit"]').click();
     await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
     await page.locator("#pid").selectOption("1");

@@ -3,7 +3,8 @@ import { completePreAssessment } from "./preAssessmentHelpers";
 
 test("fictional demonstration questionnaires prefill Patients 1–10 and preserve Patient 11", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('#loginForm button[type="submit"]').click();
   await page.locator('[data-act="nav:New Risk Assessment"]').first().click();
 

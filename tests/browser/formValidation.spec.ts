@@ -7,7 +7,8 @@ test("required labels and real-time numeric errors are accessible and clear on c
   await expect(
     page.locator('label[for="email"] .required-marker'),
   ).toBeVisible();
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");

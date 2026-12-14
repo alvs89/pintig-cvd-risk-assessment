@@ -1,8 +1,9 @@
 .screening-status {padding:14px 16px;background:#f1f7f9;border:1px solid #cddfe6;border-radius:12px;margin:16px 0;color:#17344a;}
 .screening-status h3 {margin:0 0 6px;font-size:16px;}
 .screening-status p {margin:0;line-height:1.6;}
-.screening-warning {background:#fff5e8;border-color:#d1a668;color:#654414;}
-.screening-history,.screening-uncertain {background:#faf5ed;border-color:#d7c1a4;}
+.screening-warning,.screening-history,.screening-age {background:#fff1f2;border-color:#d88995;color:#8f1d31;}
+.screening-uncertain,.screening-incomplete {background:#fff7e9;border-color:#d7b978;color:#73531a;}
+.screening-eligible {background:#eaf7ef;border-color:#a8d5b6;color:#245e38;}
 .screening-group {margin:18px 0;padding:16px;border:1px solid #d5e4ea;border-radius:12px;}
 .screening-group summary {font-weight:750;cursor:pointer;min-height:32px;}
 .screening-group h3 {margin:0 0 8px;}

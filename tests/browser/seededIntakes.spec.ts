@@ -4,7 +4,8 @@ test("recorded intakes load explicitly, remain editable, protect drafts and pres
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   for (const [pid, sbp, bmi] of [

@@ -19,7 +19,8 @@ test("professional copy, responsive form alignment and keyboard confirmations", 
   await page
     .getByRole("button", { name: "Back to sign in", exact: true })
     .click();
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");

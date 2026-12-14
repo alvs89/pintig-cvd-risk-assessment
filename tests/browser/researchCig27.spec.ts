@@ -3,7 +3,8 @@ import { completePreAssessment } from './preAssessmentHelpers';
 for(const width of [1440,820,390])test(`incompatible questionnaires explain blocked CIG without fetching at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:1000});let requests=0;
  await page.route('**/research-cig-27',route=>{requests++;return route.abort();});
- await page.goto('/');await page.locator('[data-act="workerDemo"]').click();await page.locator('#loginForm button[type="submit"]').click();
+ await page.goto('/');await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");await page.locator('#loginForm button[type="submit"]').click();
  await page.locator('[data-act="nav:New Risk Assessment"]').first().click();await page.locator('#pid').selectOption('1');await completePreAssessment(page);
  await page.getByLabel('Go to section',{exact:true}).selectOption({label:'Review and save'});
  await page.getByRole('button',{name:'Calculate Risk',exact:true}).click();

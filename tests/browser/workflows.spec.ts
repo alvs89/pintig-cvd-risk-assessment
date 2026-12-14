@@ -4,9 +4,12 @@ import fs from "node:fs/promises";
 
 async function signIn(page: Page, role = "admin") {
   await page.goto("/");
-  await page
-    .locator(`[data-act="${role === "admin" ? "adminDemo" : "workerDemo"}"]`)
-    .click();
+  await page.locator("#email").fill(
+    role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo",
+  );
+  await page.locator("#password").fill(
+    role === "admin" ? "Admin123!" : "Worker123!",
+  );
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await expect(
     page.getByRole("heading", {

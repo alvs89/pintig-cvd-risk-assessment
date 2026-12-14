@@ -8,7 +8,8 @@ for (const role of ["admin", "worker"]) {
     test.setTimeout(120000);
     await page.route("http://127.0.0.1:8765/research-cif", route => route.fulfill({status:503,body:"unavailable"}));
     await page.goto("/");
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await page.locator("#email").fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     await expect(page.locator(".risk-distribution")).toContainText(
       "10 saved assessments represented",
@@ -100,7 +101,8 @@ for (const role of ["admin", "worker"]) {
       await expect(sidebar.locator('[data-act="nav:Reports"]')).toHaveCount(0);
     }
     await page.reload();
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await page.locator("#email").fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     await expect(page.locator(".risk-distribution")).toContainText(
       "10 saved assessments represented",

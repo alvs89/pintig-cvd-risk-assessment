@@ -5,7 +5,8 @@ for (const role of ["worker", "admin"]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await page.goto("/");
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await page.locator("#email").fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     const sidebar = page.locator(".sidebar"),
       profile = page.locator(".sidebar .userinfo");

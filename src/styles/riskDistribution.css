@@ -68,6 +68,13 @@
   background: #087d81;
   border-radius: inherit;
 }
+.distribution-row.risk-low { --category-color: #24804a; }
+.distribution-row.risk-moderate { --category-color: #9a6a0a; }
+.distribution-row.risk-high { --category-color: #c45b15; }
+.distribution-row.risk-very-high { --category-color: #b52f45; }
+.distribution-row[class*="risk-"] .distribution-label,
+.distribution-row[class*="risk-"] .distribution-percent { color: var(--category-color); }
+.distribution-row[class*="risk-"] .distribution-track > span { background: var(--category-color); }
 .distribution-detail {
   min-height: 1.55em;
 }

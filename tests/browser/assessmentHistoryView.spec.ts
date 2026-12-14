@@ -3,7 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 
 async function loginWorker(page: Page) {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", {name:"Sign in →",exact:true}).click();
 }
 async function openHistory(page: Page) {

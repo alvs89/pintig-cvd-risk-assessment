@@ -6,7 +6,8 @@ test("sign-in password toggle preserves input and supports keyboard and responsi
   await page.goto("/");
   const password = page.locator("#password");
   await expect(password).toHaveAttribute("type", "password");
-  await page.locator('[data-act="adminDemo"]').click();
+  await page.locator("#email").fill("admin@pintig.demo");
+  await page.locator("#password").fill("Admin123!");
   // Compare in memory without logging credentials or capturing revealed screenshots.
   const before = await password.inputValue();
   const show = page.getByRole("button", { name: "Show password", exact: true });

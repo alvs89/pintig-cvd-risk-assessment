@@ -1,0 +1,44 @@
+.login-brand span {
+  width: 58px;
+  height: 58px;
+  font-size: 27px;
+  border-radius: 16px;
+}
+
+.login-brand {
+  gap: 14px;
+  font-size: 26px;
+}
+
+.password-help {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #d8e5e9;
+  border-radius: 12px;
+  background: #f7fafb;
+}
+
+.password-help h3 {
+  margin: 0 0 8px;
+  color: #17324b;
+  font-size: 17px;
+}
+
+.password-help p {
+  margin: 8px 0;
+  color: #405c6b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.password-help .btn {
+  margin-top: 8px;
+}
+
+@media (max-width: 570px) {
+  .login-brand span {
+    width: 52px;
+    height: 52px;
+    font-size: 25px;
+  }
+}

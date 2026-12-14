@@ -3,7 +3,8 @@ test("Help tabs show the selected theme style and support keyboard switching", a
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:Help"]').click();
   const guide = page.getByRole("tab", { name: "User Guide" });

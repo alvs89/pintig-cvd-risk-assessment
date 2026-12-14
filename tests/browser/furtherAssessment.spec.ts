@@ -42,7 +42,8 @@ test("illustrative results show proposed factor-specific rules without clinical 
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");
@@ -92,7 +93,8 @@ test("moderate illustrative results show an educational summary without adding p
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("2");
@@ -118,7 +120,8 @@ test("very-high illustration prioritizes review of actual recorded factors and w
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.getByRole("button", { name: "Sign in →", exact: true }).click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");
@@ -166,7 +169,8 @@ for (const [pid, category, opening] of [
       route.fulfill({ status: 503, body: "unavailable" }),
     );
     await page.goto("/");
-    await page.locator('[data-act="workerDemo"]').click();
+    await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
     await page.locator('button[type="submit"]').click();
     await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
     await page.locator("#pid").selectOption(pid);

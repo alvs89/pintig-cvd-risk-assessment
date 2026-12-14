@@ -105,7 +105,7 @@ export function handleClick(e: ActionEvent) {
   }
   if (
     !S.user &&
-    !["adminDemo", "workerDemo", "forgot", "backLogin"].includes(action)
+    !["forgot", "backLogin"].includes(action)
   )
     return;
   if (action === "revealIdentity") {
@@ -136,16 +136,6 @@ export function handleClick(e: ActionEvent) {
       '[data-act="revealIdentity:' + p.id + '"]',
     );
     if (el) el.focus({ preventScroll: true });
-    return;
-  }
-  if (action === "adminDemo" || action === "workerDemo") {
-    const email = $("email"),
-      pass = $("password");
-    if (email && pass) {
-      email.value =
-        action === "adminDemo" ? "admin@pintig.demo" : "worker@pintig.demo";
-      pass.value = action === "adminDemo" ? "Admin123!" : "Worker123!";
-    }
     return;
   }
   if (action === "forgot") {

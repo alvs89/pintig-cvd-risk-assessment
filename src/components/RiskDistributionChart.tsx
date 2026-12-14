@@ -46,7 +46,7 @@ export function RiskDistributionChart({
           <button
             key={row.category}
             type="button"
-            className="distribution-row"
+            className={`distribution-row risk-${row.category.toLowerCase().replaceAll(" ", "-")}`}
             aria-pressed={selected === row.category}
             onClick={() =>
               setSelected(selected === row.category ? null : row.category)

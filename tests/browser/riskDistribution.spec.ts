@@ -5,7 +5,8 @@ for (const role of ["admin", "worker"])
     page,
   }) => {
     await page.goto("/");
-    await page.locator(`[data-act="${role}Demo"]`).click();
+    await page.locator("#email").fill(role === "admin" ? "admin@pintig.demo" : "worker@pintig.demo");
+    await page.locator("#password").fill(role === "admin" ? "Admin123!" : "Worker123!");
     await page.locator('button[type="submit"]').click();
     const panel = page.getByRole("region", {
       name: "Cardiovascular Risk Distribution",
@@ -14,10 +15,15 @@ for (const role of ["admin", "worker"])
     await expect(panel).toContainText(
       role === "admin" ? "Overall accessible" : "Shared assessment records",
     );
-    for (const category of ["Low", "Moderate", "High", "Very High"])
-      await expect(
-        panel.getByRole("button", { name: new RegExp("^" + category + " ") }),
-      ).toBeVisible();
+    for (const category of ["Low", "Moderate", "High", "Very High"]) {
+      const row = panel.getByRole("button", {
+        name: new RegExp("^" + category + " "),
+      });
+      await expect(row).toBeVisible();
+      await expect(row).toHaveClass(
+        new RegExp(`risk-${category.toLowerCase().replaceAll(" ", "-")}`),
+      );
+    }
     await expect(
       panel.getByRole("button", {
         name: "High 3 assessments 30.0%",
@@ -54,7 +60,8 @@ test("saving an assessment updates dashboard totals without refresh", async ({
 }) => {
   await page.route("http://127.0.0.1:8765/research-cif", (r) => r.abort());
   await page.goto("/");
-  await page.locator('[data-act="workerDemo"]').click();
+  await page.locator("#email").fill("worker@pintig.demo");
+  await page.locator("#password").fill("Worker123!");
   await page.locator('button[type="submit"]').click();
   await page.locator('.sidebar [data-act="nav:New Risk Assessment"]').click();
   await page.locator("#pid").selectOption("1");

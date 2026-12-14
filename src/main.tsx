@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
+import "./styles/loginPolish.css";
 import "./styles/cif.css";
 import "./styles/furtherAssessment.css";
 import "./styles/assessmentVisualizations.css";

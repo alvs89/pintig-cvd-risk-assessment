@@ -9,7 +9,7 @@ export function LoginPage() {
     <>
       <div className={"login-screen"}>
         <section className={"hero"}>
-          <div className={"logo"}>
+          <div className={"logo login-brand"}>
             <span>{"♥"}</span>
             {"PINTIG"}
           </div>
@@ -50,28 +50,18 @@ export function LoginPage() {
               ""
             )}
             {S.reset ? (
-              <>
-                <div className={"notice warn"}>
-                  {
-                    "For help accessing your account, contact your system administrator."
-                  }
-                </div>
+              <section className="password-help" aria-labelledby="password-help-heading">
+                <h3 id="password-help-heading">Having trouble signing in?</h3>
+                <p>Check that your email address is correct, Caps Lock is off, and your saved password is up to date.</p>
+                <p>If you still cannot sign in, contact your system administrator to reset your account password. Never send your password by email or message.</p>
                 {b("Back to sign in", "backLogin")}
-              </>
+              </section>
             ) : (
               <>
                 <p className="tiny muted">
-                  Practice sign-in shortcuts fill a fictional account. They do
-                  not verify your identity.
+                  Enter your account credentials. Your account determines your
+                  access level.
                 </p>
-                <div className={"demo-accounts"}>
-                  <button type={"button"} data-act={"adminDemo"}>
-                    <b>{"🛡 Administrator"}</b>
-                  </button>
-                  <button type={"button"} data-act={"workerDemo"}>
-                    <b>{"♡ Healthcare Worker"}</b>
-                  </button>
-                </div>
                 <form id={"loginForm"}>
                   {f("Email", "email", "", "email", true)}
                   <div className="field">
