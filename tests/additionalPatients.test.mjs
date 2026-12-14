@@ -19,7 +19,7 @@ test("eight complete fictional cases use actual calculator outputs and balanced 
   assert.equal(added.records.length, 8);
   assert.deepEqual(
     riskDistribution(added.records).categories.map((c) => c.count),
-    [2, 2, 2, 2, 0],
+    [2, 2, 2, 1, 1],
   );
   for (const p of added.patients) {
     const r = added.records.find((r) => r.pid === p.id);
@@ -71,8 +71,8 @@ test("initialization is repeatable, original records remain, and distribution in
       [2, 20],
       [2, 20],
       [3, 30],
-      [3, 30],
-      [0, 0],
+      [2, 20],
+      [1, 10],
     ],
   );
   const p = patients.find((p) => p.id === 8),

@@ -26,15 +26,15 @@ for (const role of ["admin", "worker"])
     }
     await expect(
       panel.getByRole("button", {
-        name: "High 3 assessments 30.0%",
+        name: "High 2 assessments 20.0%",
         exact: true,
       }),
     ).toBeVisible();
     await panel
-      .getByRole("button", { name: "High 3 assessments 30.0%", exact: true })
+      .getByRole("button", { name: "High 2 assessments 20.0%", exact: true })
       .press("Enter");
     await expect(panel.locator(".distribution-detail")).toContainText(
-      "High: 3 saved assessments",
+      "High: 2 saved assessments",
     );
     if (role === "worker")
       for (const name of [

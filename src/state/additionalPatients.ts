@@ -16,7 +16,7 @@ const profiles: [number, string, string, string, string, string][] = [
   [8, "Dennis", "Aquino", "1982-08-03", "Male", "Mandaluyong City"],
   [9, "Rosalinda", "Mercado", "1969-04-25", "Female", "Marikina City"],
   [10, "Ernesto", "Soriano", "1961-01-22", "Male", "San Mateo, Rizal"],
-  [11, "Teresita", "Ramos", "1957-07-14", "Female", "Pasig City"],
+  [11, "Teresita", "Ramos", "1956-07-14", "Female", "Pasig City"],
 ];
 export function isAdditionalFictionalPatient(patient: Patient): boolean {
   return profiles.some(
@@ -176,14 +176,17 @@ export const additionalIntakes: Record<number, AssessmentInputs> = {
   },
   11: {
     ...base,
-    sbp: "176",
+    sbp: "260",
     dbp: "98",
     height: "153",
-    weight: "75",
+    weight: "152.1",
     waist: "104",
     currentSmoking: "Yes",
     bpMeds: "Yes",
     diabetesHistory: "Yes",
+    alcoholUse: "Yes",
+    alcoholDays: "4",
+    drinksPerDay: "4.25",
     activityDays: "2",
     activityPerDay: "25",
     walkingPace: "Slow",
