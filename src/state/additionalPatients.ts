@@ -176,7 +176,7 @@ export const additionalIntakes: Record<number, AssessmentInputs> = {
   },
   11: {
     ...base,
-    sbp: "260",
+    sbp: "250",
     dbp: "98",
     height: "153",
     weight: "152.1",

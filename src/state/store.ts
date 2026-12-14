@@ -78,7 +78,7 @@ export const logs: AuditEntry[] = [
   { when: "2026-09-30", user: "System", action: "Initialized patient records" },
 ];
 // Session-only fictional questionnaire records support the presentation flow.
-// Patient 11 is intentionally omitted for manual demonstration entry.
+// Fictional presentation records include complete prefilled answers for all demo patients.
 seedFictionalDemoQuestionnaires(patients, users[0]);
 export const S: Session = {
   preAssessment: null,

@@ -26,13 +26,13 @@ for (const viewport of [
   await page.locator("#password").fill("Worker123!");
     await page.locator('#loginForm button[type="submit"]').click();
     await page.locator('[data-act="nav:New Risk Assessment"]').first().click();
-    // Patient 11 is intentionally left without seeded answers for manual entry.
+    // Patient 11 has a complete fictional questionnaire for demonstration.
     await page.locator("#pid").selectOption("11");
     await completePreAssessment(page);
 
     await expect(page.getByText("Step 1 of 9")).toBeVisible();
     await expect(page.locator("#q27-education")).toHaveCount(0);
-    await page.locator("#q27-gen3Education").selectOption({ index: 8 });
+    await expect(page.locator("#q27-gen3Education")).not.toHaveValue("");
     await page.locator("#q27-familyIncomePH").selectOption({ index: 4 });
     await page.locator("#q27-incomeSupportedPeople").fill("5");
     await page.locator("#q27-incomeSupportedPeople").press("Enter");

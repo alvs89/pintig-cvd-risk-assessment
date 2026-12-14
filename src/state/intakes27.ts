@@ -84,6 +84,7 @@ const demoProfiles: Record<number, DemoProfile> = {
   8: { sbp: 149, dbp: 93, pulse: 88, waist: 99, hip: 105, hypertension: true, diabetes: false, bpMedication: true, lipidMedication: true, diabetesMedication: false, familyHistory: true, alcohol: "current", smoking: "current", activeDays: 3, activityMinutes: 25, diet: "limited", stress: "persistent", sleep: 6.0, passive: "work" },
   9: { sbp: 151, dbp: 91, pulse: 80, waist: 97, hip: 111, hypertension: true, diabetes: true, bpMedication: true, lipidMedication: true, diabetesMedication: true, familyHistory: true, alcohol: "never", smoking: "never", activeDays: 3, activityMinutes: 30, diet: "limited", stress: "occasional", sleep: 6.4, passive: "home" },
   10: { sbp: 177, dbp: 101, pulse: 92, waist: 112, hip: 110, hypertension: true, diabetes: true, bpMedication: true, lipidMedication: true, diabetesMedication: true, familyHistory: true, alcohol: "current", smoking: "current", activeDays: 2, activityMinutes: 20, diet: "limited", stress: "persistent", sleep: 5.6, passive: "work" },
+  11: { sbp: 250, dbp: 98, pulse: 92, waist: 150, hip: 160, hypertension: true, diabetes: true, bpMedication: true, lipidMedication: true, diabetesMedication: true, familyHistory: true, alcohol: "current", smoking: "current", activeDays: 2, activityMinutes: 25, diet: "limited", stress: "persistent", sleep: 5.8, passive: "home" },
 };
 
 const yesNo = (value: boolean) => (value ? "Yes" : "No");
@@ -93,15 +94,15 @@ const med = (value: boolean) => (value ? "1 = yes, now" : "0 = no");
 export function fictionalDemoAnswers(patient: Patient): Answers27 {
   const d = demoProfiles[patient.id];
   if (!d) return {};
-  // Reuse established fictional measurements; Patient 11 has no demoProfile.
+  // Reuse established fictional measurements for the demonstration profile.
   const measurements = seededIntake(patient.id);
-  const retired = patient.id === 7 || patient.id === 10;
+  const retired = patient.id === 7 || patient.id === 10 || patient.id === 11;
   const answers: Answers27 = {
     illustrativeHeight: measurements?.height ?? '',
     illustrativeWeight: measurements?.weight ?? '',
-    gen3Education: EDUCATION_OPTIONS[patient.id === 10 ? 2 : patient.id === 5 ? 5 : patient.id === 4 ? 7 : patient.id === 1 ? 3 : 6],
-    familyIncomePH: INCOME_OPTIONS[patient.id === 10 ? 1 : patient.id === 1 ? 2 : patient.id === 4 ? 4 : 3],
-    incomeSupportedPeople: String(patient.id === 1 || patient.id === 9 ? 5 : patient.id === 5 ? 2 : 3),
+    gen3Education: EDUCATION_OPTIONS[patient.id === 10 ? 2 : patient.id === 5 ? 5 : patient.id === 4 ? 7 : patient.id === 1 ? 3 : patient.id === 11 ? 4 : 6],
+    familyIncomePH: INCOME_OPTIONS[patient.id === 10 ? 1 : patient.id === 1 ? 2 : patient.id === 4 ? 4 : patient.id === 11 ? 2 : 3],
+    incomeSupportedPeople: String(patient.id === 1 || patient.id === 9 ? 5 : patient.id === 5 ? 2 : patient.id === 11 ? 4 : 3),
     employmentStatus: EMPLOYMENT_OPTIONS[retired ? 6 : patient.id === 4 || patient.id === 8 ? 1 : 2],
     currentOccupation: retired ? "Retired" : patient.id === 4 ? "Small business owner" : patient.id === 5 ? "Technical services worker" : "Community office worker",
     residenceClass: "Urban",
@@ -171,10 +172,10 @@ export function fictionalDemoAnswers(patient: Patient): Answers27 {
   return answers;
 }
 
-/** Seed exactly Patients 1–10 once with complete fictional questionnaires. */
+/** Seed Patients 1–11 once with complete fictional questionnaires. */
 export function seedFictionalDemoQuestionnaires(patients: Patient[], user: User) {
   if (intakes27.length) return;
-  for (const patient of patients.filter((p) => p.id >= 1 && p.id <= 10)) {
+  for (const patient of patients.filter((p) => p.id >= 1 && p.id <= 11)) {
     const answers = fictionalDemoAnswers(patient);
     const screeningAnswers = Object.fromEntries(SCREENING_KEYS.map((key) => [key, "No"]));
     const screening = { pid: patient.id, answers: screeningAnswers, confirmed: screeningSignature(patient, screeningAnswers) };
