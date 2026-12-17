@@ -5,6 +5,7 @@ import { validScreeningAttestation } from "../services/preAssessmentRules.mjs";
 import { RESEARCH_PREDICTOR_LABELS, researchInputsFor, verifyResearchCif, type VerifiedResearchCif } from "../services/researchCig";
 import { band, RISK_BAND_VERSION } from "../utils/risk";
 import { ResearchCigPanel } from "./ResearchCigPanel";
+import { phtDateTime } from "../utils/format";
 
 type SavedPrediction = { raw: Record<string, unknown>; chart: VerifiedResearchCif; id: number; createdAt: string };
 type Props = { patient: Patient; result: Result; screening: ScreeningAttestation | null; accessToken: string | null };
@@ -227,7 +228,7 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
       {history.length > 0 && <div className="research-cig-history-control">
         <label htmlFor="research-cif-history">Saved result</label>
         <select id="research-cif-history" value={active?.id ?? ""} onChange={(event) => { void selectSaved(Number(event.target.value)); }}>
-          {history.map((item) => <option value={item.id} key={item.id}>#{item.id} · {item.createdAt ? new Date(item.createdAt).toLocaleString() : "Previously saved"}</option>)}
+          {history.map((item) => <option value={item.id} key={item.id}>#{item.id} · {item.createdAt ? phtDateTime(item.createdAt) : "Previously saved"}</option>)}
         </select>
       </div>}
       {error && <p className="field-error" role="alert">{error}</p>}
@@ -240,7 +241,7 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
           <article className="research-cig-metric"><span>Largest annual increase</span><strong>{percentagePoints(active.chart.temporal.largestAnnualIncrease.increase)}</strong><small>{active.chart.temporal.largestAnnualIncrease.intervals.map((v) => `Years ${v.startYear}–${v.endYear}`).join(", ")}</small></article>
           <article className="research-cig-metric"><span>Smallest annual increase</span><strong>{percentagePoints(active.chart.temporal.smallestAnnualIncrease.increase)}</strong><small>{active.chart.temporal.smallestAnnualIncrease.intervals.map((v) => `Years ${v.startYear}–${v.endYear}`).join(", ")}</small></article>
         </div>
-        <div className="research-cig-model-meta">Saved {active.createdAt ? new Date(active.createdAt).toLocaleString() : "date unavailable"} <span aria-hidden="true">·</span> Model {String(active.raw.modelVersion)}</div>
+        <div className="research-cig-model-meta">Saved {active.createdAt ? phtDateTime(active.createdAt) : "date unavailable"} <span aria-hidden="true">·</span> Model {String(active.raw.modelVersion)}</div>
         <section className="research-cig-chart-section" aria-labelledby="saved-cif-chart-title">
           <h3 id="saved-cif-chart-title">Cumulative incidence over 10 years</h3>
           <div className="research-cig-axis-layout">
@@ -292,7 +293,7 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
         </details>
         <details className="research-cig-secondary">
           <summary>Model information and methodology</summary>
-          <dl className="research-cig-provenance"><div><dt>Model version</dt><dd>{String(active.raw.modelVersion)}</dd></div><div><dt>Dataset</dt><dd>{String(active.raw.dataset_source)}</dd></div><div><dt>Outcome</dt><dd>First recorded cardiovascular event</dd></div><div><dt>Competing event</dt><dd>Recorded death before cardiovascular event; cause unverified</dd></div><div><dt>Classification</dt><dd>WHO 2019 CVD category display bands; probability classified before rounding. This is not a WHO model output.</dd></div><div><dt>Source record</dt><dd>Saved research prediction #{active.id} · {active.createdAt ? new Date(active.createdAt).toLocaleString() : "timestamp unavailable"}</dd></div></dl>
+          <dl className="research-cig-provenance"><div><dt>Model version</dt><dd>{String(active.raw.modelVersion)}</dd></div><div><dt>Dataset</dt><dd>{String(active.raw.dataset_source)}</dd></div><div><dt>Outcome</dt><dd>First recorded cardiovascular event</dd></div><div><dt>Competing event</dt><dd>Recorded death before cardiovascular event; cause unverified</dd></div><div><dt>Classification</dt><dd>WHO 2019 CVD category display bands; probability classified before rounding. This is not a WHO model output.</dd></div><div><dt>Source record</dt><dd>Saved research prediction #{active.id} · {active.createdAt ? phtDateTime(active.createdAt) : "timestamp unavailable"}</dd></div></dl>
           <p className="tiny muted">The stored step-function values are shown without smoothing or interpolation. This preliminary Framingham model is not validated for the Filipino population and is not a clinical decision tool.</p>
         </details>
       </>}

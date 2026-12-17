@@ -4,7 +4,7 @@ import fs from "node:fs";
 import ts from "typescript";
 import { renderToStaticMarkup } from "react-dom/server";
 import { patientIdent } from "../src/components/shared.tsx";
-import { age } from "../src/utils/format.ts";
+import { age, phtDateTime } from "../src/utils/format.ts";
 import { band } from "../src/utils/risk.ts";
 import { phoneDigits } from "../src/utils/phone.ts";
 import { deriveInputs } from "../src/services/intake.ts";
@@ -165,6 +165,10 @@ test("derivations retain BMI precision, alcohol and rounded activity totals", ()
   assert.equal(deriveInputs({ ...x, height: "" }, x).bmi, "");
   assert.equal(inputs.bmi, "25.3");
 });
+test("timestamps render in Philippine Time regardless of host timezone", () => {
+  assert.equal(phtDateTime("2026-12-17T14:55:33.584745Z"), "Dec 17, 2026, 10:55:33 PM PHT");
+});
+
 test("age uses birth date boundaries and phone formats remain compatible", () => {
   assert.equal(age("1991-10-15", new Date("2026-10-14T12:00:00")), 34);
   assert.equal(age("1991-10-14", new Date("2026-10-14T12:00:00")), 35);

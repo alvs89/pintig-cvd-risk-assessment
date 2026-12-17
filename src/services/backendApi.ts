@@ -2,6 +2,7 @@ import type { AssessmentRecord, AuditEntry, Patient } from "../types/domain";
 import type { Intake27 } from "../state/intakes27";
 import type { PreAssessment } from "./preAssessment";
 import { screeningSignature } from "./preAssessment";
+import { phtDateTime } from "../utils/format";
 
 export class BackendApiError extends Error {
   constructor(
@@ -154,7 +155,7 @@ export const patientFromApiResponse = patientFromApi;
 export async function loadAuditLog(token: string): Promise<AuditEntry[]> {
   const rows = await request<{ user: string; action: string; created_at: string }[]>("/api/audit", token);
   return rows.map((row) => ({
-    when: new Date(row.created_at).toLocaleString("en-PH"),
+    when: phtDateTime(row.created_at),
     user: row.user,
     action: row.action,
   }));

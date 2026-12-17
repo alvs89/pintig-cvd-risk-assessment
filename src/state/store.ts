@@ -8,6 +8,7 @@ import type {
 import { originalPatients } from "./originalPatients";
 import { createAdditionalPopulation } from "./additionalPatients";
 import { seedFictionalDemoQuestionnaires } from "./intakes27";
+import { phtDateTime } from "../utils/format";
 import type { PreAssessment } from "../services/preAssessment";
 const additionalPopulation = createAdditionalPopulation();
 export const users: User[] = [
@@ -135,7 +136,7 @@ export const U = (id: string | number | null | undefined) =>
   users.find((u) => u.id === Number(id));
 export const log = (action: string) =>
   logs.unshift({
-    when: new Date().toLocaleString("en-PH"),
+    when: phtDateTime(new Date()),
     user: S.user?.name || "System",
     action,
   });

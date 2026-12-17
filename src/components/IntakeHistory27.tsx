@@ -5,6 +5,7 @@ import {
 } from "../services/assessment27";
 import { intakes27 } from "../state/intakes27";
 import { P, S } from "../state/store";
+import { phtDateTime } from "../utils/format";
 
 export function IntakeHistory27({ patientId }: { patientId?: number } = {}) {
   if (!S.user?.active) return null;
@@ -28,7 +29,7 @@ export function IntakeHistory27({ patientId }: { patientId?: number } = {}) {
         <details key={record.id} className="intake27-section">
           <summary>
             {P(record.patientId)?.record} &middot;{" "}
-            {new Date(record.recordedAt).toLocaleString("en-PH")} &middot;{" "}
+            {phtDateTime(record.recordedAt)} &middot;{" "}
             {record.demonstration
               ? "Fictional demonstration responses"
               : "No risk calculated"}
