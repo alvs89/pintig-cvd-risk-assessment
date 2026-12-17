@@ -19,6 +19,9 @@ EXPECTED_MODEL_SHA256 = "6989c1cb6b100cfbfdcb7e05ab930541f31b50ed5f9f1bbb645c0cb
 MODEL_VERSION = "FRAMINGHAM-7P-RSF-RESEARCH-20261015"
 DATABASE_URL = os.getenv("PINTIG_DATABASE_URL", "")
 TOKEN_SECRET = os.getenv("PINTIG_TOKEN_SECRET", "")
+INFERENCE_MODE = os.getenv("PINTIG_INFERENCE_MODE", "live").strip().lower()
+if INFERENCE_MODE not in {"live", "disabled"}:
+    raise RuntimeError("PINTIG_INFERENCE_MODE must be 'live' or 'disabled'.")
 FRONTEND_ORIGINS = [x.strip() for x in os.getenv(
     "PINTIG_FRONTEND_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173"
 ).split(",") if x.strip()]

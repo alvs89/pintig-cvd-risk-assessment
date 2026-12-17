@@ -118,6 +118,9 @@ class RuntimeProvisioningTest(unittest.TestCase):
         self.assertTrue(lock)
         self.assertTrue(all('==' in line and not line.startswith('#') for line in lock))
         self.assertEqual(len(lock), len(set(line.split('==', 1)[0].lower() for line in lock)))
+        self.assertIn('httpx2==2.18.1', lock)
+        self.assertIn('httpcore2==2.18.1', lock)
+        self.assertIn('truststore==0.10.5', lock)
 
         dockerfile = (ROOT / 'Dockerfile').read_text()
         r_copy = dockerfile.index('COPY backend/deployment/install_r_dependencies.R')
@@ -134,11 +137,13 @@ class RuntimeProvisioningTest(unittest.TestCase):
         self.assertLess(verifier_run, app_copy)
 
         workflow = (ROOT / '.github/workflows/verify-staging-docker.yml').read_text()
-        private_smoke = workflow.split('Diagnose genuine model, API and database runtime memory', 1)[1]
-        self.assertIn('--memory=2g --memory-swap=2g', private_smoke)
-        self.assertIn('if peak > 512 * 1024 * 1024:', private_smoke)
-        self.assertIn('pintig-staging:verify /opt/venv/bin/python -m backend.app.model_provisioning', private_smoke)
-        self.assertNotRegex(private_smoke, r'docker exec[^\n]*\spython(?:\s|$)')
+        self.assertIn('PINTIG_INFERENCE_MODE=disabled', workflow)
+        self.assertIn('--memory=512m --memory-swap=512m', workflow)
+        self.assertIn('test_local_research_api.py', workflow)
+        self.assertNotIn('backend.app.model_provisioning', workflow)
+        entrypoint = (ROOT / 'docker-entrypoint.sh').read_text()
+        self.assertIn('if [ "$inference_mode" = "live" ]', entrypoint)
+        self.assertIn('python -m backend.app.model_provisioning', entrypoint)
 
     def test_linux_shell_entrypoint_has_lf_in_git(self):
         # On Windows the checkout can have CRLF; .gitattributes must normalize

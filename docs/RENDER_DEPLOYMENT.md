@@ -11,15 +11,13 @@ separate staging deployment; do not point it at `pintig_dev` or production.
 - React/Vite, FastAPI, Python, R 4.6.1, `randomForestSRC` 3.9.0, and the
   existing inference worker are in the image. The 77,982,201-byte model file is
   excluded from Git and the image.
-- At each cold start, the entrypoint downloads two private Supabase Storage
-  objects (40 MiB and the remainder), verifies the pinned model size and
-  SHA-256, reconstructs the model atomically in the ephemeral filesystem, then
-  applies Alembic migrations and serves FastAPI. It verifies/replaces a bad
-  existing copy when storage is configured.
-- Supabase Auth credentials for a dedicated machine user authorize read-only
-  access to exactly the two model objects through Storage RLS. Do not use a
-  service-role/secret key or a public bucket. The frontend never receives
-  these credentials.
+- For the temporary Free profile, `PINTIG_INFERENCE_MODE=disabled` makes the
+  entrypoint skip model provisioning and file access, then apply Alembic
+  migrations, bootstrap missing demo accounts, and serve FastAPI. Saved RSF
+  results are read from PostgreSQL; no new predictions are generated.
+- The Docker image retains the pinned R runtime and existing full-inference
+  implementation for future use. The trained model stays outside Git and the
+  image. Supabase Storage credentials are not needed in this disabled mode.
 - `PINTIG_DATABASE_URL` points to Supabase PostgreSQL using the shared
   **session** pooler (port 5432) and Psycopg 3. Do not use transaction pooling
   (6543) for this SQLAlchemy app.
@@ -39,15 +37,17 @@ is `FRAMINGHAM-7P-RSF-RESEARCH-20261015`; the 27-predictor compatibility gate
 stays closed, the clinical gateway stays disabled, and all Framingham output
 remains research-only.
 
-This repository preparation is intended for the separate `deployment-staging`
-branch. Render cannot build it until its owner-approved push. Use a new staging
-service only; do not reconnect or redeploy the existing live service.
+This repository preparation is intended for `deployment-staging`. Render cannot
+build it until its owner-approved push. Use the existing `pintig-staging` Render
+service; leave the existing live service untouched.
 
-## Staging resources already prepared
+## Supabase resources for the preserved full-inference mode
 
 The owner reports that the Supabase Free project `pintig-staging`, its private
 `pintig-models` bucket, Session pooler details, dedicated Supabase Auth runtime
-user, publishable key, and read-only Storage policy are configured. The two
+user, publishable key, and read-only Storage policy were configured for the
+full-inference design. These model-storage resources are unused by the temporary
+disabled-inference profile. The two
 verified model chunks (`questionnaire_rsf_500.rds.part000` and
 `questionnaire_rsf_500.rds.part001`) are uploaded. No credential values are
 stored in this repository. Before configuring Render, independently verify in
@@ -64,10 +64,10 @@ characters as URL escapes.
 
 ## Stage C — Render Free staging service (after repository push approval)
 
-Create a **new** Render Web Service from GitHub, select Docker, root as the
-Docker build context, and the approved staging branch. Do not choose a disk,
-Render database, paid instance, or change the existing `pintig.onrender.com`
-service. Configure `/readyz` as the health-check path. Use the following
+Use the existing `pintig-staging` Web Service, Docker, root as the Docker build
+context, and `deployment-staging`. Do not add a disk, Render database, or paid
+instance, or change the existing live service. Configure `/readyz` as the
+health-check path. Use the following
 environment keys in Render's dashboard only; secret values stay in Render and
 must never be committed, logged, or sent in chat:
 
@@ -77,23 +77,16 @@ must never be committed, logged, or sent in chat:
 - `PINTIG_TOKEN_SECRET` (random, at least 32 bytes)
 - `PINTIG_DEMO_ADMIN_PASSWORD`, `PINTIG_DEMO_WORKER_PASSWORD`,
   `PINTIG_DEMO_JOEL_PASSWORD` (unique strong values; no local defaults)
-- `PINTIG_RSCRIPT=/usr/local/bin/Rscript`
-- `PINTIG_RSF_MODEL_DIR=/var/data`
-- `PINTIG_RSF_MODEL_FILE=/var/data/questionnaire_rsf_500.rds`
-- `PINTIG_RSF_MODEL_MANIFEST=/app/backend/deployment/research_model_manifest.json`
-- `PINTIG_RSF_INFERENCE_SCRIPT=/app/backend/deployment/infer_7p_rsf.R`
-- `PINTIG_FRONTEND_ORIGINS=https://<new-staging-service>.onrender.com`
-- `PINTIG_MODEL_STORAGE_URL=https://<project-ref>.supabase.co`
-- `PINTIG_MODEL_STORAGE_ANON_KEY` (the project's publishable/anon key; not a
-  service-role/secret key)
-- `PINTIG_MODEL_STORAGE_EMAIL` and `PINTIG_MODEL_STORAGE_PASSWORD` (dedicated
-  machine Auth user)
-- `PINTIG_MODEL_STORAGE_BUCKET=pintig-models`
+- `PINTIG_INFERENCE_MODE=disabled` (temporary Free demonstration mode)
+- `PINTIG_ENABLE_FICTIONAL_BOOTSTRAP=1` (creates missing demo accounts only)
+- `PINTIG_FRONTEND_ORIGINS=https://pintig-staging.onrender.com`
 
 Do not configure `PINTIG_TEST_DATABASE_URL`, `VITE_*` secrets, public model
-URLs, or a Supabase service-role/secret key. Alembic migrations run in the
-container entrypoint before Uvicorn. `/readyz` should stay unhealthy until the
-database and the checksum-verified model are ready.
+URLs, or a Supabase service-role/secret key. Model Storage credentials and
+RSF path variables are not needed in the Free profile. Alembic migrations run
+before Uvicorn; startup skips model provisioning and model loading. `/readyz`
+reports database and authentication readiness while explicitly reporting that
+live inference is disabled.
 
 In Supabase **Integrations → Data API**, turn off automatic exposure of newly
 created tables. Migration `20261217_0005` also enables RLS without client
@@ -108,35 +101,48 @@ tables** so future tables are not exposed by default. A request to the
 Supabase REST endpoint for `/patients` with only the publishable key must not
 return patient rows. Keep the service-role key out of Render and the frontend.
 
-## Stage D — seed and verify the hosted demonstration
+## Stage D: transfer and verify the hosted demonstration
 
-Render Free has no attached disk and does not provide the paid-service shell
-workflow documented for the earlier design. Do not add a public seed endpoint
-or enable seeding automatically at startup. After the staging app is healthy,
-we will run the existing explicitly gated bootstrap and seeder from an
-authorized local PowerShell environment configured to point only at the new
-Supabase database. The hosted seeder itself refuses a database unless the
-exact database name is allowlisted and the explicit opt-ins are set. Confirm
-the active target is the staging Supabase project before running it; never
-target `pintig_dev`, `pintig_test`, or production.
+Render Free has no attached disk or service shell. Startup migrates the staging
+database and creates only missing demonstration accounts. It does not seed
+patient rows or predictions. The additive transfer script checks that its
+source is local, its destination is the configured Supabase host, all 25 source
+patients are fictional, and every saved prediction has the pinned model
+checksum, a valid CIF, seven predictors, classification provenance, and
+research-only labels. It defaults to dry-run and refuses any destination
+cohort conflict.
 
-Verify in staging, using fictional records only:
+After the first healthy deployment, from the repository root in PowerShell run:
 
-1. `/readyz` reports PostgreSQL connected and the expected model version/checksum.
-2. Sign in with an account bootstrapped with unique staging credentials.
-3. Load the saved fictional patient and stored research prediction.
-4. Submit one new compatible fictional seven-predictor research profile and
-   verify an actual individualized CIF is returned and persisted. Confirm
-   `research_only=true` and `clinical_deployment_authorized=false`.
-5. Refresh and restart the service; retrieve that same prediction and CIF from
-   Supabase again. The filesystem copy may disappear on restart, so verify the
-   next startup re-downloads and validates the model.
-6. During readiness, model load, and inference, watch the new Render service's
-   memory/CPU charts. Record the peak visible memory and inference latency.
-   Stop the Free deployment if it repeatedly restarts, fails readiness, or
-   approaches its 512 MB limit; do not infer safe operation from image build
-   success alone. No actual Linux inference or hosted memory result is claimed
-   until this staging exercise completes.
+```powershell
+.\.venv-backend\Scripts\python.exe -m pip install -r backend\requirements.lock
+.\.venv-backend\Scripts\python.exe -m backend.deployment.transfer_fictional_demo
+.\.venv-backend\Scripts\python.exe -m backend.deployment.transfer_fictional_demo --apply
+.\.venv-backend\Scripts\python.exe -m backend.deployment.verify_saved_research_history
+```
+
+The first transfer command is a dry-run; inspect its counts. `--apply` is the
+only command that writes, and it is additive. It copies patients, screenings,
+questionnaire snapshots, ordinary assessment history, saved RSF predictions,
+and model metadata while remapping foreign keys to the staging demo accounts.
+It never copies password hashes or deletes/updates destination rows. Both
+scripts read the ignored local `.env` and `.env.render.staging` files and do not
+display credentials or patient data.
+
+Verify staging with fictional records only:
+
+1. `/readyz` reports PostgreSQL connected, auth configured, and
+   `live_inference_enabled=false`.
+2. Sign in with the bootstrapped Healthcare Worker account.
+3. Open the saved patients and research predictions. Confirm the UI identifies
+   each as a previously persisted RSF result and shows its CIF, temporal
+   analysis, and research-only provenance.
+4. Confirm the five-category distribution matches saved fictional records.
+   New RSF predictions must be shown as temporarily unavailable in this hosted
+   demonstration; the 27-predictor questionnaire does not create RSF output.
+5. Register another fictional patient, complete screening and questionnaire,
+   save an ordinary assessment, and confirm it appears in assessment history.
+   Do not describe this ordinary illustrative assessment as RSF output.
 
 ## Local fallback and references
 

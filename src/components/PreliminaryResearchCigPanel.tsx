@@ -38,9 +38,10 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [local, setLocal] = useState<SavedPrediction | null>(null);
+  const [liveInferenceEnabled, setLiveInferenceEnabled] = useState(false);
   const predictors = useMemo(() => researchInputsFor(patient, result), [patient, result]);
   const screeningValid = validScreeningAttestation(screening, result.ageAtAssessment);
-  const eligible = !!accessToken && !!predictors && screeningValid;
+  const eligible = liveInferenceEnabled && !!accessToken && !!predictors && screeningValid;
   const active = local ?? history.find((item) => item.id === selectedId) ?? history[0] ?? null;
   const axisMax = active ? Math.min(1, Math.max(0.05, Math.ceil((active.chart.risk / 0.05) * 1.15) * 0.05)) : 0.1;
 
@@ -49,6 +50,7 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
       setHistory([]);
       setSelectedId(null);
       setLocal(null);
+      setLiveInferenceEnabled(false);
       return;
     }
     setHistory([]);
@@ -56,6 +58,14 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
     setLocal(null);
     setError("");
     const controller = new AbortController();
+    fetch("/health", { cache: "no-store", signal: controller.signal }).then(async (response) => {
+      if (!response.ok) throw new Error("Service status is unavailable.");
+      return response.json();
+    }).then((health: { live_inference_enabled?: unknown }) => {
+      if (!controller.signal.aborted) setLiveInferenceEnabled(health.live_inference_enabled === true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setLiveInferenceEnabled(false);
+    });
     fetch(`${endpoint}?patient_id=${patient.id}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
@@ -147,9 +157,12 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
           <p className="research-cig-subtitle">Seven observed predictors · competing-risk Random Survival Forest · 10-year horizon</p>
         </div>
         <button className="btn" type="button" onClick={generate} disabled={!eligible || pending}>
-          {pending ? "Generating CIF…" : "Run research inference"}
+          {pending ? "Generating CIF…" : liveInferenceEnabled ? "Run research inference" : "New predictions unavailable"}
         </button>
       </div>
+      {!liveInferenceEnabled && <div className="research-cig-warning" role="status">
+        <strong>New RSF predictions are temporarily unavailable in this hosted demonstration.</strong> Results shown below are previously saved research predictions retrieved from the database; opening this page does not generate a new prediction.
+      </div>}
       <div className="research-cig-warning" role="note">
         <strong>Preliminary Framingham research model — for technical demonstration only.</strong> Not validated for the Filipino population and not intended for clinical decision-making. This recorded-CVD proxy differs from the intended Philippine major-event outcome.
       </div>
@@ -197,7 +210,7 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
         <p className="research-cig-placeholder-xaxis">Years since assessment · right-continuous CIF step</p>
         <p className="tiny muted">Data source: {String(active.raw.dataset_source)}. Target: first Framingham-recorded CVD event. Competing event: recorded death before CVD, cause unverified. The final recorded step is held to the documented 3,652.5-day administrative horizon; the curve is not interpolated.</p>
       </>}
-      {accessToken && !active && !error && !pending && <p className="muted">No saved research prediction exists for this patient yet. Run an inference to generate and persist a CIF.</p>}
+      {accessToken && !active && !error && !pending && <p className="muted">{liveInferenceEnabled ? "No saved research prediction exists for this patient yet. A new CIF can be generated in the live inference environment." : "No previously saved research prediction exists for this patient. New RSF predictions are unavailable in this hosted demonstration."}</p>}
     </section>
   );
 }

@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / ".env.render.staging"
 MISSING = "__REQUIRED_LOCAL_INPUT__"
 PASSWORDS = ("PINTIG_DEMO_ADMIN_PASSWORD", "PINTIG_DEMO_WORKER_PASSWORD", "PINTIG_DEMO_JOEL_PASSWORD")
-STORAGE = ("PINTIG_MODEL_STORAGE_URL", "PINTIG_MODEL_STORAGE_ANON_KEY", "PINTIG_MODEL_STORAGE_EMAIL", "PINTIG_MODEL_STORAGE_PASSWORD")
 
 
 def session_url(value: str) -> str:
@@ -72,6 +71,8 @@ def prepare(interactive: bool = True) -> list[str]:
         raise ValueError("Target must be Git-ignored before writing.")
     values = {
         "PINTIG_ENVIRONMENT": "production",
+        "PINTIG_INFERENCE_MODE": "disabled",
+        "PINTIG_ENABLE_FICTIONAL_BOOTSTRAP": "1",
         "PINTIG_DATABASE_URL": MISSING,
         "PINTIG_TOKEN_SECRET": secrets.token_urlsafe(48),
         **{k: secrets.token_urlsafe(24) for k in PASSWORDS},
@@ -82,8 +83,6 @@ def prepare(interactive: bool = True) -> list[str]:
         "PINTIG_RSF_INFERENCE_SCRIPT": "/app/backend/deployment/infer_7p_rsf.R",
         "PINTIG_FRONTEND_DIST": "/app/frontend",
         "PINTIG_FRONTEND_ORIGINS": "https://pintig-staging.onrender.com",
-        **{k: MISSING for k in STORAGE},
-        "PINTIG_MODEL_STORAGE_BUCKET": "pintig-models",
     }
     # Only the separate staging file can supply staging credentials. The existing
     # .env is local development; silently reusing it could target the wrong DB.
@@ -92,7 +91,7 @@ def prepare(interactive: bool = True) -> list[str]:
         for key in values:
             if previous.get(key) and previous[key] != MISSING:
                 values[key] = previous[key]
-    for key in ("PINTIG_DATABASE_URL", *STORAGE):
+    for key in ("PINTIG_DATABASE_URL",):
         if not valid(key, values[key]) and interactive:
             print(f"Enter {key} from the STAGING project (hidden; blank leaves pending).")
             with warnings.catch_warnings():

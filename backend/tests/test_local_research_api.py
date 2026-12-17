@@ -65,6 +65,7 @@ class ResearchApiTest(unittest.TestCase):
             **overrides,
         }
 
+    @unittest.skipIf(os.getenv("PINTIG_INFERENCE_MODE") == "disabled", "live RSF inference is disabled in the Free demonstration build")
     def test_authenticated_actual_rsf_inference_persists_and_reloads_cif(self):
         headers = {"Authorization": f"Bearer {self.token()}"}
         response = self.client.post("/api/research/predictions", headers=headers, json=self.payload())
@@ -112,6 +113,20 @@ class ResearchApiTest(unittest.TestCase):
         payload["predictors"]["age_years"] = 56
         payload["screening"]["ageYears"] = 56
         self.assertEqual(self.client.post("/api/research/predictions", headers=headers, json=payload).status_code, 403)
+
+    @unittest.skipUnless(os.getenv("PINTIG_INFERENCE_MODE") == "disabled", "requires explicit disabled-inference mode")
+    def test_hosted_demo_disables_new_predictions_without_writing_a_record(self):
+        headers = {"Authorization": f"Bearer {self.token()}"}
+        status = self.client.get("/api/model-info", headers=headers)
+        self.assertEqual(status.status_code, 200, status.text)
+        self.assertFalse(status.json()["available"])
+        self.assertFalse(status.json()["live_inference_enabled"])
+        self.assertTrue(status.json()["saved_research_results_available"])
+        response = self.client.post("/api/research/predictions", headers=headers, json=self.payload())
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("temporarily disabled", response.json()["detail"])
+        with Session(self.engine) as db:
+            self.assertEqual(db.scalar(select(func.count()).select_from(ResearchPrediction)), 0)
 
     def test_persistent_patient_screening_and_ordinary_assessment_are_separate_from_research(self):
         headers = {"Authorization": f"Bearer {self.token()}"}

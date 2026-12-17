@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .schemas import PredictorInput
-from .settings import EXPECTED_MODEL_SHA256, MODEL_FILE, MODEL_MANIFEST, MODEL_VERSION, R_INFERENCE, RSCRIPT
+from .settings import EXPECTED_MODEL_SHA256, INFERENCE_MODE, MODEL_FILE, MODEL_MANIFEST, MODEL_VERSION, R_INFERENCE, RSCRIPT
 
 FEATURE_SCHEMA = "PINTIG-FRAMINGHAM-7P-OBSERVED-1.0"
 OUTCOME = "First Framingham-recorded CVD event; excludes baseline prior CHD/stroke."
@@ -34,12 +34,18 @@ _INFERENCE_LOCK = Lock()
 
 @lru_cache(maxsize=1)
 def artifact_status() -> dict:
+    if INFERENCE_MODE == "disabled":
+        return {
+            "available": False, "mode": "disabled", "live_inference_enabled": False,
+            "saved_research_results_available": True,
+            "reason": "New live RSF predictions are temporarily disabled in this hosted demonstration. Previously saved research results remain available.",
+        }
     rscript_available = Path(RSCRIPT).is_file() or shutil.which(RSCRIPT) is not None
     missing = [str(p) for p in (MODEL_FILE, MODEL_MANIFEST, R_INFERENCE) if not p.is_file()]
     if not rscript_available:
         missing.append("Rscript")
     if missing:
-        return {"available": False, "reason": "Research model or Rscript is unavailable.", "missing_count": len(missing)}
+        return {"available": False, "mode": "live", "live_inference_enabled": True, "saved_research_results_available": True, "reason": "Research model or Rscript is unavailable.", "missing_count": len(missing)}
     digest = hashlib.sha256()
     with MODEL_FILE.open("rb") as artifact:
         for block in iter(lambda: artifact.read(1024 * 1024), b""):
@@ -48,9 +54,9 @@ def artifact_status() -> dict:
     try:
         manifest = json.loads(MODEL_MANIFEST.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return {"available": False, "reason": "Research model manifest is unreadable."}
+        return {"available": False, "mode": "live", "live_inference_enabled": True, "saved_research_results_available": True, "reason": "Research model manifest is unreadable."}
     valid = actual == EXPECTED_MODEL_SHA256 and manifest.get("version") == MODEL_VERSION and manifest.get("horizon_days") == 3652.5 and manifest.get("predictor_names") == list(PredictorInput.model_fields)
-    return {"available": valid, "model_version": MODEL_VERSION if valid else None, "model_sha256": actual if valid else None, "sha256_verified": valid, "reason": None if valid else "Model checksum or provenance manifest does not match the pinned research release."}
+    return {"available": valid, "mode": "live", "live_inference_enabled": True, "saved_research_results_available": True, "model_version": MODEL_VERSION if valid else None, "model_sha256": actual if valid else None, "sha256_verified": valid, "reason": None if valid else "Model checksum or provenance manifest does not match the pinned research release."}
 
 
 def predict_cif(predictors: PredictorInput) -> dict:

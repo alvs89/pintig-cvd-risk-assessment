@@ -17,8 +17,7 @@ from .model_service import EVENT_MAPPING, FEATURE_SCHEMA, MODEL_VERSION, OUTCOME
 from .models import AssessmentRecord, AuditLog, EligibilityScreening, ModelMetadata, Patient, QuestionnaireIntake, ResearchPrediction, User
 from .schemas import AssessmentCreate, AssessmentView, IntakeCreate, IntakeView, LoginRequest, LoginResponse, PatientCreate, PatientView, ResearchPredictionRequest, ResearchPredictionResponse, ScreeningCreate, ScreeningView, UserView
 from .security import TOKEN_TTL_SECONDS, current_user, issue_token, require_staff, verify_password
-from .settings import FRONTEND_ORIGINS
-from .settings import DATABASE_URL
+from .settings import FRONTEND_ORIGINS, DATABASE_URL, INFERENCE_MODE, TOKEN_SECRET
 from .database import make_engine
 from .risk_bands import RISK_BAND_VERSION, RISK_BANDS, classify_risk
 
@@ -79,13 +78,21 @@ def root():
 @app.get("/api/health")
 def health():
     database_mode = "PostgreSQL" if DATABASE_URL.startswith("postgresql") else "SQLite" if DATABASE_URL.startswith("sqlite") else "unconfigured"
+    authentication_ok = len(TOKEN_SECRET.encode()) >= 32
     if not DATABASE_URL:
-        return {"status": "degraded", "database_connected": False, "database_mode": database_mode, "research_model": artifact_status(), "clinical_deployment_authorized": False}
+        return {"status": "degraded", "database_connected": False, "database_mode": database_mode, "authentication_configured": authentication_ok, "research_model": artifact_status(), "inference_mode": INFERENCE_MODE, "live_inference_enabled": INFERENCE_MODE == "live", "saved_research_results_available": False, "clinical_deployment_authorized": False}
     engine = None
+    saved_results_available = False
     try:
         engine = make_engine()
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
+            saved_results_available = bool(connection.execute(text(
+                "SELECT EXISTS (SELECT 1 FROM research_predictions rp "
+                "JOIN patients p ON p.id = rp.patient_id "
+                "WHERE p.fictional_demo IS TRUE AND rp.research_only IS TRUE "
+                "AND rp.clinical_deployment_authorized IS FALSE)"
+            )).scalar_one())
         database_ok = True
     except (SQLAlchemyError, DatabaseNotConfigured):
         database_ok = False
@@ -93,8 +100,9 @@ def health():
         if engine:
             engine.dispose()
     model = artifact_status()
-    status = "ok" if database_ok and model["available"] else "degraded"
-    return {"status": status, "database_connected": database_ok, "database_mode": database_mode, "research_model": model, "clinical_deployment_authorized": False}
+    model_ok = model["available"] or INFERENCE_MODE == "disabled"
+    status = "ok" if database_ok and authentication_ok and model_ok else "degraded"
+    return {"status": status, "database_connected": database_ok, "database_mode": database_mode, "authentication_configured": authentication_ok, "research_model": model, "inference_mode": INFERENCE_MODE, "live_inference_enabled": INFERENCE_MODE == "live", "saved_research_results_available": saved_results_available, "clinical_deployment_authorized": False}
 
 
 @app.get("/readyz")
@@ -122,6 +130,9 @@ def me(user: User = Depends(current_user)):
 @app.get("/api/model-info")
 def model_info(user: User = Depends(require_staff)):
     state = artifact_status()
+    if INFERENCE_MODE == "disabled":
+        return {**state, "model_version": MODEL_VERSION, "feature_schema_version": FEATURE_SCHEMA,
+                "research_only": True, "clinical_deployment_authorized": False}
     if not state["available"]:
         raise HTTPException(status_code=503, detail=state["reason"])
     return {
