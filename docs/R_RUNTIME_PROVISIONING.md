@@ -85,14 +85,33 @@ Rscript --vanilla backend/tests/test_r_installer.R
 
 A GitHub Actions workflow, `.github/workflows/verify-staging-docker.yml`, runs
 on pushes to `deployment-staging` and can also be dispatched manually after the
-workflow exists on the repository's default branch. A staging-only push trigger
-lets verification run without adding this workflow to `main`. It builds the
-complete Linux image and checks package loading/native libraries as `pintig`,
-with networking disabled and a 512 MiB runtime limit. It neither publishes an
-image nor uses credentials, private artifacts or a database. The latest Render
-build reached the native-library check and identified missing Tcl/Tk runtime
-libraries; this change adds those packages. A complete build still must pass
-in GitHub Actions before staging is considered verified.
+workflow exists on the repository's default branch. It builds the complete
+`linux/amd64` image, then checks package loading, native libraries, port binding,
+frontend serving and fail-closed readiness as `pintig`, with a 512 MiB memory
+limit. Its private runtime job provisions the existing model from Supabase,
+checks the real frozen model checksum and individualized CIFs, runs the research
+API regression suite against fictional records in in-memory SQLite, measures
+cgroup peak memory, and makes only a read-only `SELECT 1` against the configured
+database. It does not run migrations or write to hosted database records.
+
+Before triggering this workflow, configure these six GitHub **Environment**
+secrets under `Settings -> Environments -> staging-runtime-verification`:
+`PINTIG_MODEL_STORAGE_URL`, `PINTIG_MODEL_STORAGE_ANON_KEY`,
+`PINTIG_MODEL_STORAGE_EMAIL`, `PINTIG_MODEL_STORAGE_PASSWORD`,
+`PINTIG_MODEL_STORAGE_BUCKET`, and `PINTIG_DATABASE_URL`. Use the staging
+project and a dedicated Auth user restricted by Storage RLS to read the two
+model chunks. The database credential is used only for a TLS `SELECT 1`; the
+workflow does not migrate or mutate it. Do not put secrets in repository files,
+workflow logs, or command output. The build itself needs no secrets and never
+publishes an image.
+
+Render auto-deploys this branch, so a branch push starts Render and GitHub
+verification concurrently. Pause staging auto-deploy in Render before pushing
+the verification change; resume it only after the complete GitHub workflow has
+passed and its genuine inference memory result is below 512 MiB. A passing
+workflow is a prerequisite, not a guarantee of Render startup, migration,
+health-check, or cold-start success. The workflow still must pass before
+staging can be called verified.
 
 On an authorized Linux Docker host:
 
