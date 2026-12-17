@@ -38,7 +38,14 @@ for (i in seq_len(nrow(lock))) {
     "CMD", "INSTALL", "--no-multiarch", paste0("--library=", shQuote(lib)), shQuote(archive)
   ))
   if (status != 0L) stop("Dependency installation failed: ", name, " (exit ", status, ")")
-  if (as.character(packageVersion(name, lib.loc = lib)) != version) stop("Installed version mismatch: ", name)
+  installed <- packageVersion(name, lib.loc = lib)
+  expected <- package_version(version)
+  # R normalizes hyphenated DESCRIPTION versions (for example 0.1-6) to
+  # dotted numeric versions (0.1.6). Compare version objects, not their text.
+  if (!isTRUE(installed == expected)) {
+    stop("Installed version mismatch: ", name, " (expected ", version,
+         ", got ", as.character(installed), ")")
+  }
   # A separate R process avoids keeping old namespaces loaded while installing
   # later packages that depend on them. CMD INSTALL already performs test loads.
   unlink(archive)
