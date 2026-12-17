@@ -140,6 +140,20 @@ Verify in staging, using fictional records only:
 
 ## Local fallback and references
 
+### Frontend build-context regression check
+
+The `**/data/**` Docker exclusion also matches `src/data/ipaq27.json`, a
+committed public questionnaire definition imported by `assessment27.ts`. Keep
+the narrow exception for that exact file in `.dockerignore`; other files under
+`src/data` remain excluded. The file was present at `1df3e08` with the correct
+filename case; neither Git nor TypeScript configuration caused its absence
+inside the Docker build.
+
+`npm run check` includes `tests/dockerBuildContext.test.mjs`, which checks
+tracked Docker inputs, exact-case relative frontend imports, and continued
+exclusion of secrets, private data and model artifacts. This repository-rule
+audit and a local build do not replace a real Linux Docker image build.
+
 SQLite remains the backend test fallback. Existing SQLite/PostgreSQL tests can
 be run without Docker. A local container build cannot be verified in the
 current Windows environment because Docker Desktop/WSL and Linux R are not

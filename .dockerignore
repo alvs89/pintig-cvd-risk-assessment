@@ -39,6 +39,10 @@ htmlcov
 **/dumps/**
 **/database-dumps/**
 **/data/**
+# Public questionnaire text required by assessment27.ts; keep all other data excluded.
+!src/data/
+src/data/**
+!src/data/ipaq27.json
 **/datasets/**
 **/research-data/**
 **/PINTIG_RSF_LOCAL_RESEARCH_HARNESS/**
