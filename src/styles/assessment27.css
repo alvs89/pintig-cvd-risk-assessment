@@ -161,8 +161,7 @@
   .assessment27 .circumference-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
-.assessment-save-toast:empty { display: none; }
-.assessment-save-toast {
+.pintig-toast {
   position: fixed;
   right: 20px;
   top: 20px;
@@ -178,8 +177,11 @@
   background: #effafa;
   color: #17324b;
   box-shadow: 0 6px 24px #102b3926;
+  animation: pintig-toast-enter 180ms ease-out both;
 }
-.assessment-save-toast button {
+.pintig-toast.is-error { border-color: #b42335; background: #fff3f3; color: #7f1d2d; }
+.pintig-toast.is-leaving { animation: pintig-toast-leave 300ms ease-in both; pointer-events: none; }
+.pintig-toast button {
   flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
@@ -189,6 +191,10 @@
   color: inherit;
   font-size: 24px;
 }
+@keyframes pintig-toast-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pintig-toast-leave { to { opacity: 0; transform: translateY(-8px); } }
+@media(prefers-reduced-motion:reduce){.pintig-toast,.pintig-toast.is-leaving{animation:none}}
+@media(max-width:570px){.pintig-toast{top:12px;right:12px;max-width:calc(100vw - 24px);padding:11px 12px;font-size:14px}}
 
 .assessment27 .question-instruction { grid-column: 1 / -1; }
 .assessment27 .question-help { min-width: 0; }

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { b } from "../components/shared";
 import { allowedPages } from "../state/permissions";
 import { render, S } from "../state/store";
@@ -18,15 +18,24 @@ const icons: Record<Page, string> = {
 };
 export function Workspace({ children }: { children: ReactNode }) {
   const user = S.user!;
-  const notice = S.assessmentSavedNotice;
+  const notice = S.message;
+  const noticeId = S.messageId;
+  const [noticeLeaving, setNoticeLeaving] = useState(false);
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => {
-      S.assessmentSavedNotice = 0;
+    setNoticeLeaving(false);
+    const fadeTimer = window.setTimeout(() => setNoticeLeaving(true), S.error ? 6200 : 4200);
+    const clearTimer = window.setTimeout(() => {
+      if (S.messageId !== noticeId) return;
+      S.message = "";
+      S.error = false;
       render();
-    }, 6000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+    }, S.error ? 6500 : 4500);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [noticeId, notice]);
   return (
     <div className="app">
       <aside className="sidebar">
@@ -62,14 +71,10 @@ export function Workspace({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="appmain">
-        <div className="assessment-save-toast" role="status" aria-live="polite" aria-atomic="true">
-          {!!notice && (
-            <>
-              <span>Assessment saved. View it in Assessment History.</span>
-              <button type="button" aria-label="Dismiss save notification" onClick={() => { S.assessmentSavedNotice = 0; render(); }}>×</button>
-            </>
-          )}
-        </div>
+        {notice && <div className={`pintig-toast${S.error ? " is-error" : " is-success"}${noticeLeaving ? " is-leaving" : ""}`} role={S.error ? "alert" : "status"} aria-live={S.error ? "assertive" : "polite"} aria-atomic="true">
+          <span>{notice}</span>
+          <button type="button" aria-label="Dismiss notification" onClick={() => { S.message = ""; S.error = false; render(); }}>×</button>
+        </div>}
         <header className="topbar">
           <div className="muted tiny">PINTIG / {S.page}</div>
           <div className="actions top-actions" style={{ margin: 0 }}>
@@ -78,14 +83,6 @@ export function Workspace({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="maincontent">
-          {S.message && (
-            <div
-              className={"feedback " + (S.error ? "error" : "")}
-              role="status"
-            >
-              {S.message}
-            </div>
-          )}
           {children}
           <div
             id="pintigLiveAnnouncement"

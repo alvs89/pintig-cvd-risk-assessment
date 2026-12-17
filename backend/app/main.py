@@ -412,8 +412,13 @@ def research_distribution(db: Session = Depends(get_session), user: User = Depen
 def audit_log(limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_session), user: User = Depends(current_user)):
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Administrator authorization required.")
-    rows = db.scalars(select(AuditLog).order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(limit))
-    return [{"id": row.id, "user_id": row.user_id, "action": row.action, "entity_type": row.entity_type, "entity_id": row.entity_id, "created_at": row.created_at} for row in rows]
+    rows = db.execute(
+        select(AuditLog, User.display_name, User.email)
+        .outerjoin(User, AuditLog.user_id == User.id)
+        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(limit)
+    )
+    return [{"id": row.id, "user_id": row.user_id, "user": f"{display_name} ({email})" if display_name and email else (f"Former user (ID {row.user_id})" if row.user_id else "System"), "action": row.action, "entity_type": row.entity_type, "entity_id": row.entity_id, "created_at": row.created_at} for row, display_name, email in rows]
 
 
 @app.get("/{frontend_path:path}")

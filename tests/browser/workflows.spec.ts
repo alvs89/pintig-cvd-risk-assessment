@@ -108,6 +108,7 @@ test("worker registers, edits, assesses and reviews an immutable saved snapshot"
   await page
     .getByRole("button", { name: "Save Assessment", exact: true })
     .click();
+  await expect(page.getByRole("status").filter({ hasText: /Assessment saved (to the database|for this session)\./ })).toBeVisible();
   await expect(
     page.getByText("Saved assessment", { exact: true }),
   ).toBeVisible();

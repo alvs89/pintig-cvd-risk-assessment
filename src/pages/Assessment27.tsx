@@ -138,7 +138,6 @@ export function Assessment27Page() {
     S.draft = { ...saved.rawResponses, schema: INTAKE27_SCHEMA, pid: String(p.id) };
     S.preAssessment = { ...screening, answers: { ...screening.answers } };
     S.result = null;
-    S.assessmentSavedNotice = 0;
     setIllustrativeError(null);
     setResearchEstimate(null);
     setResearchEstimateError(null);
@@ -150,7 +149,6 @@ export function Assessment27Page() {
   };
   const saveResponses = async () => {
     if (!finalStep) return;
-    S.assessmentSavedNotice = 0;
     if (!p) {
       msg("Choose a patient before saving.", true);
       render();
@@ -175,7 +173,6 @@ export function Assessment27Page() {
         savedRecord = { ...record, id: persisted.id };
       }
       intakes27.push(savedRecord);
-      S.assessmentSavedNotice = Date.now();
       S.result = null;
       log("Saved questionnaire responses for " + p.record);
       msg(`${S.apiAccessToken ? "Questionnaire responses saved to the database." : "Questionnaire responses saved for this session."} No risk estimate was calculated.`);
@@ -210,7 +207,6 @@ export function Assessment27Page() {
       const questionnaire = createIntake27(S.user, p, S.preAssessment, answers);
       intakes27.push({ ...questionnaire, id: intakes27.length + 1 });
       S.result = { ...output, researchQuestionnaire: { schema: INTAKE27_SCHEMA, age: output.ageAtAssessment, answers: { ...answers } } };
-      S.assessmentSavedNotice = 0;
       S.message = '';
       log('Calculated an illustrative cardiovascular risk estimate for ' + p.record);
       render();

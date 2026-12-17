@@ -151,6 +151,18 @@ class ResearchApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/assessments", headers=headers).json()[0]["id"], saved["id"])
         self.assertEqual(self.client.get("/api/screenings?patient_id=1", headers=headers).json()[0]["id"], screening.json()["id"])
         self.assertEqual(self.client.get("/api/research/predictions?patient_id=1", headers=headers).json(), [])
+        self.assertEqual(self.client.get("/api/audit", headers=headers).status_code, 403)
+        with Session(self.engine) as db:
+            db.add(User(email="admin@pintig.demo", display_name="Demo Administrator", role="admin", password_hash=password_hash("Admin123!"), active=True))
+            db.commit()
+        admin_login = self.client.post("/api/auth/login", json={"email": "admin@pintig.demo", "password": "Admin123!"})
+        self.assertEqual(admin_login.status_code, 200, admin_login.text)
+        admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+        audit = self.client.get("/api/audit", headers=admin_headers)
+        self.assertEqual(audit.status_code, 200, audit.text)
+        assessment_event = next(row for row in audit.json() if row["action"] == "illustrative_assessment_saved")
+        self.assertEqual(assessment_event["user"], "Demo Worker (worker@pintig.demo)")
+        self.assertEqual(assessment_event["entity_id"], str(saved["id"]))
 
     def test_patient_registration_and_update_persist_profile(self):
         headers = {"Authorization": f"Bearer {self.token()}"}

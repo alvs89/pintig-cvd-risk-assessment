@@ -20,7 +20,7 @@ import type { AssessmentRecord, Confirmation, Page, Patient, User } from "../typ
 import { age } from "../utils/format";
 import { band, RISK_BAND_VERSION } from "../utils/risk";
 import { validateAssessmentForm } from "../utils/assessmentValidation";
-import { apiRequest, loadBackendWorkspace, patientFromApiResponse } from "../services/backendApi";
+import { apiRequest, loadAuditLog, loadBackendWorkspace, patientFromApiResponse } from "../services/backendApi";
 import { adminActions, allowedPages, canReveal } from "./permissions";
 import {
   log,
@@ -81,6 +81,15 @@ export function go(page: string) {
     return render();
   }
   S.page = page as Page;
+  if (page === "Audit Logs" && S.apiAccessToken && S.user?.role === "admin") {
+    void loadAuditLog(S.apiAccessToken).then((entries) => {
+      logs.splice(0, logs.length, ...entries);
+      render();
+    }).catch((error) => {
+      msg(error instanceof Error ? `Audit log could not be loaded: ${error.message}` : "Audit log could not be loaded.", true);
+      render();
+    });
+  }
   if (page === "New Risk Assessment" && P(S.draft?.pid)) {
     S.patientId = Number(S.draft!.pid);
   }
@@ -212,7 +221,6 @@ export function handleClick(e: ActionEvent) {
       S.patientId = +arg;
       S.page = "New Risk Assessment";
       S.result = null;
-      S.assessmentSavedNotice = 0;
       S.formRevision++;
       render();
     };
@@ -238,7 +246,6 @@ export function handleClick(e: ActionEvent) {
       if (decision.status !== "eligible") return;
       check.confirmed = screeningSignature(p, check.answers);
       S.draft = { ...S.draft, pid: String(p.id) };
-      S.message = "";
       flushSync(() => render());
       document.querySelector<HTMLElement>(".assessment-predictors input:not([type=hidden])")?.focus();
     };
@@ -255,6 +262,7 @@ export function handleClick(e: ActionEvent) {
           msg("Backend eligibility result did not match the screening rules. Assessment paused.", true);
           return render();
         }
+        msg("Eligibility screening saved.");
         continueEligible();
       }).catch((error) => {
         msg(error instanceof Error ? `Eligibility screening was not saved: ${error.message}` : "Eligibility screening was not saved.", true);
@@ -262,6 +270,7 @@ export function handleClick(e: ActionEvent) {
       });
       return;
     }
+    msg("Eligibility screening complete.");
     continueEligible();
     return;
   }
@@ -407,7 +416,6 @@ export function handleClick(e: ActionEvent) {
         } as AssessmentRecord;
         records.push(record);
         r.saved = true;
-        S.assessmentSavedNotice = Date.now();
         log("Saved assessment AST-" + record.id);
         msg("Assessment saved to the database.");
         render();
@@ -424,9 +432,8 @@ export function handleClick(e: ActionEvent) {
     );
     records.push(rec);
     r.saved = true;
-    S.assessmentSavedNotice = Date.now();
     log("Saved assessment AST-" + rec.id);
-    msg("Assessment saved successfully.");
+    msg(S.apiAccessToken ? "Assessment saved to the database." : "Assessment saved for this session.");
     return render();
   }
   if (action === "newUser") {
@@ -812,7 +819,6 @@ export function handleSubmit(e: FormEvent) {
       saved: false,
       guidanceRules: generateGuidance(x, p),
     };
-    S.assessmentSavedNotice = 0;
     S.page = "New Risk Assessment";
     S.message = "";
     log(

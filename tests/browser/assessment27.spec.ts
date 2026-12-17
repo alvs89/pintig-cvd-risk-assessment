@@ -29,6 +29,11 @@ for (const viewport of [
     // Patient 11 has a complete fictional questionnaire for demonstration.
     await page.locator("#pid").selectOption("11");
     await completePreAssessment(page);
+    const screeningToast = page.locator(".pintig-toast");
+    if (await screeningToast.isVisible()) {
+      await expect(screeningToast).toContainText(/Eligibility screening (saved|complete)\./);
+      await screeningToast.getByRole("button", { name: "Dismiss notification" }).click();
+    }
 
     await expect(page.getByText("Step 1 of 9")).toBeVisible();
     await expect(page.locator("#q27-education")).toHaveCount(0);
@@ -36,8 +41,6 @@ for (const viewport of [
     await page.locator("#q27-familyIncomePH").selectOption({ index: 4 });
     await page.locator("#q27-incomeSupportedPeople").fill("5");
     await page.locator("#q27-incomeSupportedPeople").press("Enter");
-    await expect(page.locator(".assessment-save-toast")).toBeHidden();
-    await expect(page.locator(".feedback").filter({ hasText: "Questionnaire responses saved" })).toHaveCount(0);
     const income = await page.locator("#q27-familyIncomePH").boundingBox();
     const supported = await page.locator("#q27-incomeSupportedPeople").boundingBox();
     if (viewport.width > 680) {
@@ -246,11 +249,11 @@ for (const viewport of [
     await expect(page.getByText("SES unavailable: a suitable reference population and validated scoring parameters are not yet available.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Calculate Risk", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Save Questionnaire Responses", exact: true }).click();
-    const toast = page.locator(".assessment-save-toast");
+    const toast = page.locator(".pintig-toast");
     await expect(toast).toBeVisible();
-    await expect(toast).toContainText("Assessment saved. View it in Assessment History.");
+    await expect(toast).toContainText(/Questionnaire responses saved (to the database|for this session)\./);
     expect((await toast.boundingBox())!.y).toBe(20);
-    await page.getByRole("button", { name: "Dismiss save notification" }).click();
+    await page.getByRole("button", { name: "Dismiss notification" }).click();
     await expect(toast).toBeHidden();
     await page.getByRole("button", { name: "Save Questionnaire Responses", exact: true }).click();
     await expect(toast).toBeVisible();

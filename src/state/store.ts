@@ -100,6 +100,7 @@ export const S: Session = {
   report: "Patients",
   help: "guide",
   message: "",
+  messageId: 0,
   error: false,
   reset: false,
   revealedId: null,
@@ -113,7 +114,6 @@ export const S: Session = {
   confirmation: null,
   formRevision: 0,
   announcement: "",
-  assessmentSavedNotice: 0,
 };
 
 let revision = 0;
@@ -141,5 +141,6 @@ export const log = (action: string) =>
   });
 export const msg = (message: string, error = false) => {
   S.message = message;
+  S.messageId++;
   S.error = error;
 };
