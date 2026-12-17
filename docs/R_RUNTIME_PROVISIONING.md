@@ -21,7 +21,9 @@ pkg-config) or an explicit bundled-libuv build with CMake. The old Dockerfile
 supplied neither libuv development headers nor CMake. New provisioning supplies
 `libuv1-dev`, `pkg-config`, and CMake. Other audited native dependencies include
 ICU for `stringi`, and Fortran, XML and GLPK for `igraph`/`Matrix`. Pandoc is
-provided for rmarkdown; no TeX, browser, or Suggested-package closure is installed.
+provided for rmarkdown. Rocker R also ships a `tcltk` shared object, so the
+`libtcl8.6` and `libtk8.6` runtime packages are installed and retained for a
+complete ELF dependency check; no TeX, browser, or Suggested-package closure is installed.
 
 `install.packages()` can warn about failed package installs yet let R exit zero.
 The old chained shell commands therefore continued past earlier failures. The
@@ -87,8 +89,10 @@ workflow exists on the repository's default branch. A staging-only push trigger
 lets verification run without adding this workflow to `main`. It builds the
 complete Linux image and checks package loading/native libraries as `pintig`,
 with networking disabled and a 512 MiB runtime limit. It neither publishes an
-image nor uses credentials, private artifacts or a database. No workflow run
-was initiated.
+image nor uses credentials, private artifacts or a database. The latest Render
+build reached the native-library check and identified missing Tcl/Tk runtime
+libraries; this change adds those packages. A complete build still must pass
+in GitHub Actions before staging is considered verified.
 
 On an authorized Linux Docker host:
 

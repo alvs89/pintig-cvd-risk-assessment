@@ -29,7 +29,7 @@ COPY backend/deployment/install_r_dependencies.R backend/deployment/verify_r_run
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates build-essential cmake gfortran pkg-config pandoc \
       libcurl4-openssl-dev libssl-dev libxml2-dev libicu-dev libglpk-dev libuv1-dev \
-      libpq5 libpq-dev libgomp1 python3 python3-pip python3-venv \
+      libtcl8.6 libtk8.6 libpq5 libpq-dev libgomp1 python3 python3-pip python3-venv \
     && Rscript --vanilla /opt/pintig-r/install_r_dependencies.R /opt/pintig-r/r-packages.lock /opt/pintig-r/library \
     && apt-mark manual libgomp1 \
     && python3 -m venv /opt/venv \

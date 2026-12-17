@@ -21,6 +21,15 @@ class RuntimeProvisioningTest(unittest.TestCase):
         output = '\tlibgomp.so.1 => /lib/x86_64-linux-gnu/libgomp.so.1 (0x1234)\n\t/lib64/ld-linux-x86-64.so.2 (0x5678)\n'
         self.assertEqual(parse_ldd(output), {'/lib/x86_64-linux-gnu/libgomp.so.1', '/lib64/ld-linux-x86-64.so.2'})
 
+    def test_tcl_tk_runtime_libraries_are_installed_for_rocker_r(self):
+        dockerfile = (ROOT / 'Dockerfile').read_text()
+        install = dockerfile.split('RUN apt-get update', 1)[1].split('    && Rscript', 1)[0]
+        cleanup = dockerfile.split('apt-get purge -y --auto-remove', 1)[1].split('&&', 1)[0]
+        self.assertIn('libtcl8.6', install)
+        self.assertIn('libtk8.6', install)
+        self.assertNotIn('libtcl8.6', cleanup)
+        self.assertNotIn('libtk8.6', cleanup)
+
     def test_lock_is_complete_ordered_and_hash_pinned(self):
         with (ROOT / 'backend/deployment/r-packages.lock').open() as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))
