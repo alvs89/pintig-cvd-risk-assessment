@@ -36,7 +36,7 @@ jobs:
             --user pintig --entrypoint /bin/sh pintig-staging:verify -ec '
               Rscript --vanilla /opt/pintig-r/verify_r_runtime.R /opt/pintig-r/r-packages.lock &&
               Rscript --vanilla /tmp/pintig-tests/test_r_installer.R &&
-              python -c "import ssl, fastapi, uvicorn, sqlalchemy, psycopg, alembic, pydantic"
+              /opt/venv/bin/python -c "import ssl, fastapi, uvicorn, sqlalchemy, psycopg, alembic, pydantic"
             '
       - name: Verify port binding and fail-closed health without secrets
         run: |
@@ -99,7 +99,7 @@ jobs:
             --env PINTIG_MODEL_STORAGE_EMAIL \
             --env PINTIG_MODEL_STORAGE_PASSWORD \
             --env PINTIG_MODEL_STORAGE_BUCKET \
-            pintig-staging:verify python -m backend.app.model_provisioning
+            pintig-staging:verify /opt/venv/bin/python -m backend.app.model_provisioning
           docker start --attach pintig-model-provision
           mkdir -p "$RUNNER_TEMP/pintig-model"
           docker cp pintig-model-provision:/var/data/questionnaire_rsf_500.rds "$RUNNER_TEMP/pintig-model/questionnaire_rsf_500.rds"
@@ -111,11 +111,11 @@ jobs:
             --volume "$GITHUB_WORKSPACE/backend/tests:/app/backend/tests:ro" \
             --user pintig --entrypoint /bin/sh pintig-staging:verify -c 'while :; do sleep 3600; done'
           docker exec --user pintig --workdir /app pintig-private-smoke \
-            python -m backend.deployment.verify_frozen_inference
+            /opt/venv/bin/python -m backend.deployment.verify_frozen_inference
           docker exec --user pintig --workdir /app pintig-private-smoke \
-            python -m unittest backend.tests.test_local_research_api
+            /opt/venv/bin/python -m unittest backend.tests.test_local_research_api
           docker exec --user pintig --env "PINTIG_DATABASE_URL=$PINTIG_DATABASE_URL" -i pintig-private-smoke \
-            python - <<'PY'
+            /opt/venv/bin/python - <<'PY'
           import os, sys
           from sqlalchemy import create_engine, text
 
@@ -130,7 +130,7 @@ jobs:
               engine.dispose()
           print('PASS: read-only staging PostgreSQL connectivity.')
           PY
-          docker exec --user pintig pintig-private-smoke python -c '
+          docker exec --user pintig pintig-private-smoke /opt/venv/bin/python -c '
           from pathlib import Path
           paths = (Path("/sys/fs/cgroup/memory.peak"), Path("/sys/fs/cgroup/memory/memory.max_usage_in_bytes"))
           peak_path = next((path for path in paths if path.is_file()), None)

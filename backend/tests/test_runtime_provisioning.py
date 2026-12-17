@@ -133,6 +133,11 @@ class RuntimeProvisioningTest(unittest.TestCase):
         self.assertLess(verifier_copy, verifier_run)
         self.assertLess(verifier_run, app_copy)
 
+        workflow = (ROOT / '.github/workflows/verify-staging-docker.yml').read_text()
+        private_smoke = workflow.split('Genuine model, API, database and 512 MiB runtime verification', 1)[1]
+        self.assertIn('pintig-staging:verify /opt/venv/bin/python -m backend.app.model_provisioning', private_smoke)
+        self.assertNotRegex(private_smoke, r'docker exec[^\n]*\spython(?:\s|$)')
+
     def test_linux_shell_entrypoint_has_lf_in_git(self):
         # On Windows the checkout can have CRLF; .gitattributes must normalize
         # the committed shell file so Linux's shebang remains executable.
