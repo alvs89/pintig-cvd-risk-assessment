@@ -70,7 +70,7 @@ jobs:
                       raise
                   time.sleep(1)
           PY
-      - name: Genuine model, API, database and 512 MiB runtime verification
+      - name: Diagnose genuine model, API and database runtime memory
         env:
           PINTIG_MODEL_STORAGE_URL: ${{ secrets.PINTIG_MODEL_STORAGE_URL }}
           PINTIG_MODEL_STORAGE_ANON_KEY: ${{ secrets.PINTIG_MODEL_STORAGE_ANON_KEY }}
@@ -106,7 +106,7 @@ jobs:
           docker rm pintig-model-provision
           chmod 0444 "$RUNNER_TEMP/pintig-model/questionnaire_rsf_500.rds"
           docker run --detach --name pintig-private-smoke \
-            --memory=512m --memory-swap=512m \
+            --memory=1g --memory-swap=1g \
             --volume "$RUNNER_TEMP/pintig-model:/var/data:ro" \
             --volume "$GITHUB_WORKSPACE/backend/tests:/app/backend/tests:ro" \
             --user pintig --entrypoint /bin/sh pintig-staging:verify -c 'while :; do sleep 3600; done'
@@ -137,9 +137,9 @@ jobs:
           if peak_path is None:
               raise SystemExit("Cannot read cgroup peak memory; refusing to claim the 512 MiB test passed.")
           peak = int(peak_path.read_text().strip())
-          print(f"Peak cgroup memory bytes across model inference and API tests: {peak}")
+          print(f"Peak cgroup memory bytes across genuine model inference and API/database tests: {peak}")
           if peak > 512 * 1024 * 1024:
-              raise SystemExit("Model/API smoke exceeded Render Free 512 MiB memory limit.")
+              raise SystemExit("Measured runtime exceeds Render Free 512 MiB; staging requires a larger instance or a verified memory reduction.")
           '
       - name: Remove smoke containers
         if: always()
