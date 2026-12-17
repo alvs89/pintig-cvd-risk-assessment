@@ -106,12 +106,22 @@ jobs:
           docker rm pintig-model-provision
           chmod 0444 "$RUNNER_TEMP/pintig-model/questionnaire_rsf_500.rds"
           docker run --detach --name pintig-private-smoke \
-            --memory=1g --memory-swap=1g \
+            --memory=2g --memory-swap=2g \
             --volume "$RUNNER_TEMP/pintig-model:/var/data:ro" \
             --volume "$GITHUB_WORKSPACE/backend/tests:/app/backend/tests:ro" \
             --user pintig --entrypoint /bin/sh pintig-staging:verify -c 'while :; do sleep 3600; done'
+          set +e
           docker exec --user pintig --workdir /app pintig-private-smoke \
             /opt/venv/bin/python -m backend.deployment.verify_frozen_inference
+          inference_status=$?
+          set -e
+          if [ "$inference_status" -ne 0 ]; then
+            echo 'Container memory diagnostics after genuine inference failure:'
+            docker exec --user pintig pintig-private-smoke /bin/sh -c \
+              'for f in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.current; do if [ -r "$f" ]; then echo "$f"; cat "$f"; fi; done' || true
+            docker inspect --format 'Container OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' pintig-private-smoke || true
+            exit "$inference_status"
+          fi
           docker exec --user pintig --workdir /app pintig-private-smoke \
             /opt/venv/bin/python -m unittest backend.tests.test_local_research_api
           docker exec --user pintig --env "PINTIG_DATABASE_URL=$PINTIG_DATABASE_URL" -i pintig-private-smoke \
