@@ -134,7 +134,9 @@ class RuntimeProvisioningTest(unittest.TestCase):
         self.assertLess(verifier_run, app_copy)
 
         workflow = (ROOT / '.github/workflows/verify-staging-docker.yml').read_text()
-        private_smoke = workflow.split('Genuine model, API, database and 512 MiB runtime verification', 1)[1]
+        private_smoke = workflow.split('Diagnose genuine model, API and database runtime memory', 1)[1]
+        self.assertIn('--memory=1g --memory-swap=1g', private_smoke)
+        self.assertIn('if peak > 512 * 1024 * 1024:', private_smoke)
         self.assertIn('pintig-staging:verify /opt/venv/bin/python -m backend.app.model_provisioning', private_smoke)
         self.assertNotRegex(private_smoke, r'docker exec[^\n]*\spython(?:\s|$)')
 
