@@ -186,7 +186,7 @@ body{background:#f3f7f9}
 .privacy-eye:focus-visible{outline:3px solid #42bdbb;outline-offset:2px}
 .privacy-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .identity-context{padding:10px 12px;margin:3px 0 14px;border:1px solid #dce9ee;border-radius:11px;background:#f6f9fb}
-.saved-response-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0 22px;min-width:0}
+.saved-response-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0 14px;padding:12px 14px 24px;min-width:0;border:1px solid #dce7ed;border-radius:12px;background:#f8fbfc}
 .saved-response-actions .btn{flex:0 0 auto}
 .saved-response-actions .tiny{line-height:1.5;min-width:min(100%,280px)}
 .identity-notice{color:#536f7c;font-size:12px;margin:3px 0 8px}
@@ -201,7 +201,7 @@ body{background:#f3f7f9}
 .appmain>.footer{flex:0 0 auto;margin-top:auto;padding:12px 32px 16px;font-size:12px;line-height:1.5;color:#637c8b;text-align:left;border-top:1px solid #e1eaf0}
 @media(max-width:900px){.appmain>.footer{padding:12px 18px 16px}}
 @media(max-width:570px){.app{min-height:100dvh;grid-template-rows:auto minmax(0,1fr)}.appmain>.footer{padding:12px 15px 16px}}
-@media(max-width:570px){.saved-response-actions{align-items:flex-start;margin:14px 0 20px}.saved-response-actions .btn{width:100%}.saved-response-actions .tiny{min-width:0}}
+@media(max-width:570px){.saved-response-actions{align-items:flex-start;margin:14px 0 12px;padding:12px 12px 22px}.saved-response-actions .btn{width:100%}.saved-response-actions .tiny{min-width:0}}
 @media print{.appmain>.maincontent{flex:initial}.appmain>.footer{display:none!important}}
 
 

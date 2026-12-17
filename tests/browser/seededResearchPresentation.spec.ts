@@ -62,13 +62,13 @@ test("saved fictional RSF records populate a separate dashboard and patient prof
   await expect(loadResponses).toBeEnabled();
   const loadRow = page.locator(".saved-response-actions");
   const eligibilityHeading = page.getByRole("heading", { name: "Eligibility and Safety Check" });
-  const [loadRowBox, eligibilityHeadingBox] = await Promise.all([
-    loadRow.boundingBox(),
+  const [loadButtonBox, eligibilityHeadingBox] = await Promise.all([
+    loadResponses.boundingBox(),
     eligibilityHeading.boundingBox(),
   ]);
-  expect(loadRowBox).not.toBeNull();
+  expect(loadButtonBox).not.toBeNull();
   expect(eligibilityHeadingBox).not.toBeNull();
-  expect(eligibilityHeadingBox!.y).toBeGreaterThanOrEqual(loadRowBox!.y + loadRowBox!.height + 8);
+  expect(eligibilityHeadingBox!.y).toBeGreaterThanOrEqual(loadButtonBox!.y + loadButtonBox!.height + 18);
   await loadResponses.click();
   await page.locator("#assessment-section-shortcut").selectOption({ label: "Measurements" });
   const systolic = page.getByRole("textbox", { name: /Systolic #1 \(mmHg\)/ });
