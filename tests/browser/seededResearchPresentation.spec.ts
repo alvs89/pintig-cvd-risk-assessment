@@ -36,11 +36,9 @@ test("saved fictional RSF records populate a separate dashboard and patient prof
         .getByText(category, { exact: true }),
     ).toBeVisible();
   }
-  await expect(distribution).toContainText(
-    "not intended for clinical decision-making",
-  );
+  await expect(distribution).toContainText(/not validated for the Filipino population or intended for clinical decisions/i);
   const firstPatient = distribution
-    .locator("tbody button[data-act^='openPatient:']")
+    .locator(".distribution-record-list button[data-act^='openPatient:']")
     .first();
   const recordNumber = (await firstPatient.textContent())?.trim();
   await firstPatient.click();

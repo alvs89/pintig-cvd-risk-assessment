@@ -7,7 +7,6 @@ import { styleFromText, withKeys } from "../components/markup";
 import { b, guidanceHtml, head, patientIdent, tag } from "../components/shared";
 import { generateGuidance } from "../services/guidance";
 import { ModelStatus } from "../components/ModelStatus";
-import { ResearchCigPanel } from "../components/ResearchCigPanel";
 import { PreliminaryResearchCigPanel } from "../components/PreliminaryResearchCigPanel";
 import { AssessmentVisualizations } from "../components/AssessmentVisualizations";
 import { P, S } from "../state/store";
@@ -136,12 +135,6 @@ export function ResultsPage() {
           />
         </div>
       </div>
-      <ResearchCigPanel
-        patient={p}
-        result={r}
-        screening={screeningForPatient(S.preAssessment, p)}
-        showIllustrativePreview={false}
-      />
       <PreliminaryResearchCigPanel
         patient={p}
         result={r}

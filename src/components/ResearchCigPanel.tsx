@@ -23,6 +23,7 @@ interface Props {
   result: Result;
   screening: ScreeningAttestation | null;
   showIllustrativePreview?: boolean;
+  compact?: boolean;
 }
 const percent = (x: number) => (x * 100).toFixed(2) + "%";
 type CifPoint = { year: number; probability: number };
@@ -545,7 +546,7 @@ function ResearchCigCompatibility({ reasons }: { reasons: string[] }) {
   );
 }
 
-export function ResearchCigPanel({ patient, result, screening, showIllustrativePreview = true }: Props) {
+export function ResearchCigPanel({ patient, result, screening, showIllustrativePreview = true, compact = false }: Props) {
   const [version, setVersion] = useState(0);
   const [reference, setReference] = useState(0.05);
   const [year, setYear] = useState(10);
@@ -582,7 +583,7 @@ export function ResearchCigPanel({ patient, result, screening, showIllustrativeP
   const showPlaceholder = remote.kind !== "ready";
 
   useEffect(() => {
-    if (!localDevelopment || !request) return;
+    if (compact || !localDevelopment || !request) return;
     const controller = new AbortController();
     const update = (state: RemoteState) =>
       setResponse({
@@ -633,6 +634,25 @@ export function ResearchCigPanel({ patient, result, screening, showIllustrativeP
   }, [localDevelopment, request, version, result, signature]);
 
   const chart = remote.kind === "ready" ? remote.data : null;
+
+  if (compact) {
+    return (
+      <div className="research-cig-compatibility" data-testid="research-cig-compatibility" role="status">
+        <strong>Questionnaire compatibility</strong>
+        {observed ? (
+          <p>The current questionnaire meets the recorded research-input checks. This does not enable new hosted predictions.</p>
+        ) : (
+          <>
+            <p>Compatibility with the 27-predictor research workflow has not been established for this questionnaire.</p>
+            <details>
+              <summary>View compatibility details</summary>
+              <ul>{compatibility.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            </details>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section

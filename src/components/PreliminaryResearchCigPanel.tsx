@@ -1,15 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Patient, Result } from "../types/domain";
 import type { ScreeningAttestation } from "../services/preAssessmentRules.mjs";
 import { validScreeningAttestation } from "../services/preAssessmentRules.mjs";
 import { RESEARCH_PREDICTOR_LABELS, researchInputsFor, verifyResearchCif, type VerifiedResearchCif } from "../services/researchCig";
 import { band, RISK_BAND_VERSION } from "../utils/risk";
+import { ResearchCigPanel } from "./ResearchCigPanel";
 
 type SavedPrediction = { raw: Record<string, unknown>; chart: VerifiedResearchCif; id: number; createdAt: string };
 type Props = { patient: Patient; result: Result; screening: ScreeningAttestation | null; accessToken: string | null };
 const endpoint = "/api/research/predictions";
 const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
+const percentagePoints = (value: number) => `${(value * 100).toFixed(2)} pp`;
 const xFor = (year: number) => 34 + (year / 10) * 572;
+const yFor = (value: number, max: number) => 190 - Math.max(0, Math.min(1, value / max)) * 164;
+
+function probabilityAt(points: VerifiedResearchCif["points"], year: number) {
+  let probability = 0;
+  for (const point of points) {
+    if (point.year > year) break;
+    probability = point.probability;
+  }
+  return probability;
+}
 
 function savedForPatient(raw: Record<string, unknown>, patientId: number) {
   const chart = verifyResearchCif(raw);
@@ -39,11 +51,23 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
   const [error, setError] = useState("");
   const [local, setLocal] = useState<SavedPrediction | null>(null);
   const [liveInferenceEnabled, setLiveInferenceEnabled] = useState(false);
+  const [inspectedYear, setInspectedYear] = useState(10);
+  const [plotHover, setPlotHover] = useState(false);
   const predictors = useMemo(() => researchInputsFor(patient, result), [patient, result]);
   const screeningValid = validScreeningAttestation(screening, result.ageAtAssessment);
   const eligible = liveInferenceEnabled && !!accessToken && !!predictors && screeningValid;
   const active = local ?? history.find((item) => item.id === selectedId) ?? history[0] ?? null;
   const axisMax = active ? Math.min(1, Math.max(0.05, Math.ceil((active.chart.risk / 0.05) * 1.15) * 0.05)) : 0.1;
+  const inspectedProbability = active ? probabilityAt(active.chart.points, inspectedYear) : 0;
+  const inspectedInterval = Math.min(9, Math.max(0, Math.floor(inspectedYear)));
+  const inspectedIncrease = active?.chart.temporal.annualIncreases[inspectedInterval]?.increase ?? 0;
+  const handlePlotPointer = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!bounds.width) return;
+    const viewX = ((event.clientX - bounds.left) / bounds.width) * 640;
+    setInspectedYear(Math.max(0, Math.min(10, ((viewX - 34) / 572) * 10)));
+    setPlotHover(true);
+  };
 
   useEffect(() => {
     if (!accessToken || !patient.id) {
@@ -161,11 +185,9 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
         </button>
       </div>
       {!liveInferenceEnabled && <div className="research-cig-warning" role="status">
-        <strong>New RSF predictions are temporarily unavailable in this hosted demonstration.</strong> Results shown below are previously saved research predictions retrieved from the database; opening this page does not generate a new prediction. Saved results remain linked to their original predictor snapshots and do not reflect edits to the current questionnaire.
+        <strong>New RSF predictions are temporarily unavailable in this hosted environment.</strong> This preliminary Framingham model is for research demonstration only and is not validated for the Filipino population or intended for clinical decisions. Curves below are previously saved database records tied to their original predictor snapshots; they are not recalculated when this questionnaire changes.
       </div>}
-      <div className="research-cig-warning" role="note">
-        <strong>Preliminary Framingham research model — for technical demonstration only.</strong> Not validated for the Filipino population and not intended for clinical decision-making. This recorded-CVD proxy differs from the intended Philippine major-event outcome.
-      </div>
+      <ResearchCigPanel patient={patient} result={result} screening={screening} showIllustrativePreview={false} compact />
       {!accessToken && <p role="status">The authenticated local API is not connected. Start the FastAPI service, configure PostgreSQL, and sign in again to enable saved research inference.</p>}
       {accessToken && !screeningValid && <p role="status">Complete the current eligibility and safety screening before requesting a research curve.</p>}
       {accessToken && screeningValid && !predictors && <p role="status">This assessment is not compatible with the seven observed research predictors.</p>}
@@ -178,16 +200,19 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
       {error && <p className="field-error" role="alert">{error}</p>}
       {pending && <p role="status" aria-live="polite">Running the frozen 500-tree RSF and saving its output…</p>}
       {active && <>
-        <div className="research-cig-warning" role="status"><strong>10-year model-derived CIF: {percent(active.chart.risk)}</strong> · Persisted as research prediction #{active.id}. Model {String(active.raw.modelVersion)}.</div>
+        <div className="research-cig-warning" role="status"><strong>10-year cumulative incidence: {percent(active.chart.risk)} · {String(active.raw.risk_band)}</strong> · Previously saved research prediction #{active.id} from {active.createdAt ? new Date(active.createdAt).toLocaleString() : "the database"}. Model {String(active.raw.modelVersion)}.</div>
         <div className="research-cig-temporal" aria-label="Temporal CIF analysis">
-          <h3>Risk from this saved CIF</h3>
-          <p>5-year cumulative risk: <strong>{percent(active.chart.temporal.risk5)}</strong> · 10-year cumulative risk: <strong>{percent(active.chart.temporal.risk10)}</strong></p>
-          <p>Largest annual increase: <strong>{percent(active.chart.temporal.largestAnnualIncrease.increase)}</strong> ({active.chart.temporal.largestAnnualIncrease.intervals.map((v) => `Years ${v.startYear}–${v.endYear}`).join(", ")}).</p>
-          <p>Smallest annual increase: <strong>{percent(active.chart.temporal.smallestAnnualIncrease.increase)}</strong> ({active.chart.temporal.smallestAnnualIncrease.intervals.map((v) => `Years ${v.startYear}–${v.endYear}`).join(", ")}).</p>
+          <h3>Saved cumulative incidence</h3>
+          <p>5-year cumulative incidence: <strong>{percent(active.chart.temporal.risk5)}</strong> · 10-year cumulative incidence: <strong>{percent(active.chart.temporal.risk10)}</strong></p>
+          <p>Largest annual increase: <strong>{percentagePoints(active.chart.temporal.largestAnnualIncrease.increase)}</strong> ({active.chart.temporal.largestAnnualIncrease.intervals.map((v) => `Years ${v.startYear}–${v.endYear}`).join(", ")}).</p>
+          <p>Smallest annual increase: <strong>{percentagePoints(active.chart.temporal.smallestAnnualIncrease.increase)}</strong> ({active.chart.temporal.smallestAnnualIncrease.intervals.map((v) => `Years ${v.startYear}–${v.endYear}`).join(", ")}).</p>
+          <label className="research-cig-year-control" htmlFor="saved-cif-year">Inspect the saved CIF by year</label>
+          <input id="saved-cif-year" type="range" min="0" max="10" step="0.1" value={inspectedYear} onChange={(event) => { setInspectedYear(Number(event.target.value)); setPlotHover(false); }} aria-describedby="saved-cif-inspection" />
+          <output id="saved-cif-inspection" className="research-cig-inspection" aria-live="polite">Year {inspectedYear.toFixed(1)}: <strong>{percent(inspectedProbability)}</strong> cumulative incidence · annual increase for Years {inspectedInterval}–{inspectedInterval + 1}: <strong>{percentagePoints(inspectedIncrease)}</strong></output>
           <details>
-            <summary>View annual cumulative risks and increases</summary>
-            <div className="tablewrap"><table><thead><tr><th>Interval</th><th>Cumulative risk at interval end</th><th>Annual increase</th></tr></thead><tbody>
-              {active.chart.annual.map((point, index) => { const change = active.chart.temporal.annualIncreases[index]; return <tr key={point.year}><th>Years {change.startYear}–{change.endYear}</th><td>{percent(point.probability)}</td><td>{percent(change.increase)}</td></tr>; })}
+            <summary>View annual cumulative incidence and increases</summary>
+            <div className="tablewrap"><table><caption>Saved annual cumulative incidence and changes</caption><thead><tr><th scope="col">Interval</th><th scope="col">Cumulative incidence at end</th><th scope="col">Annual increase</th></tr></thead><tbody>
+              {active.chart.annual.map((point, index) => { const change = active.chart.temporal.annualIncreases[index]; const isLargest = change.increase === active.chart.temporal.largestAnnualIncrease.increase; const isSmallest = change.increase === active.chart.temporal.smallestAnnualIncrease.increase; return <tr key={point.year} className={isLargest ? "cif-increase-largest" : isSmallest ? "cif-increase-smallest" : undefined}><th scope="row">Years {change.startYear}–{change.endYear}{isLargest ? " · largest increase" : isSmallest ? " · smallest increase" : ""}</th><td>{percent(point.probability)}</td><td>{percentagePoints(change.increase)}</td></tr>; })}
             </tbody></table></div>
           </details>
         </div>
@@ -196,17 +221,33 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
           <dl>{Object.entries(RESEARCH_PREDICTOR_LABELS).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{String((active.raw.predictors as Record<string, unknown>)[key])}</dd></div>)}</dl>
           <p className="tiny muted">BMI is derived from the recorded height and weight. The current-smoking indicator is derived from the smoking-status response. Other collected questionnaire information is stored separately and is not used by this seven-predictor model.</p>
         </details>
-        <div className="research-cig-plot" role="img" aria-label={`Research cumulative incidence curve through year 10. Ten-year probability ${percent(active.chart.risk)}.`}>
+        <div className="research-cig-plot saved-cif-plot" role="group" aria-label="Saved cumulative incidence function chart">
           <svg viewBox="0 0 640 220" preserveAspectRatio="none" aria-hidden="true">
             {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
               const value = fraction * axisMax;
-              const y = 190 - fraction * 164;
-              return <g key={fraction}><line x1="34" x2="606" y1={y} y2={y} className="research-gridline" /><text x="28" y={y - 4} textAnchor="end" className="research-cig-axis-label">{(value * 100).toFixed(0)}%</text></g>;
+              const y = yFor(value, axisMax);
+              return <g key={fraction}><line x1="34" x2="606" y1={y} y2={y} className="research-gridline" /><text x="28" y={y - 4} textAnchor="end" className="research-cig-axis-label">{(value * 100).toFixed(value * 100 < 10 ? 1 : 0)}%</text></g>;
             })}
             {[0, 2, 4, 6, 8, 10].map((year) => <text key={year} x={xFor(year)} y="211" textAnchor="middle" className="research-cig-axis-label">{year}</text>)}
+            {active.chart.temporal.annualIncreases.map((interval) => {
+              const largest = interval.increase === active.chart.temporal.largestAnnualIncrease.increase;
+              const smallest = interval.increase === active.chart.temporal.smallestAnnualIncrease.increase;
+              const highlight = largest && smallest ? "both" : largest ? "largest" : smallest ? "smallest" : null;
+              return highlight ? <rect key={interval.startYear} x={xFor(interval.startYear)} y="26" width={xFor(interval.endYear) - xFor(interval.startYear)} height="164" className={`research-cif-interval-${highlight}`} /> : null;
+            })}
             <path d={pathFor(active.chart.points, axisMax)} className="research-cif-curve" data-testid="preliminary-rsf-cif-curve" />
+            {[5, 10].map((year) => { const probability = active.chart.annual[year - 1].probability; return <g key={year} className={`research-cif-horizon research-cif-horizon-${year}`}><line x1={xFor(year)} x2={xFor(year)} y1="26" y2="190" /><circle cx={xFor(year)} cy={yFor(probability, axisMax)} r="5" /><text x={xFor(year) - (year === 10 ? 5 : 0)} y={Math.max(17, yFor(probability, axisMax) - 10)} textAnchor={year === 10 ? "end" : "middle"}>{year}-year · {percent(probability)}</text></g>; })}
+            <line x1={xFor(inspectedYear)} x2={xFor(inspectedYear)} y1="26" y2="190" className="research-cif-inspection-line" />
+            <circle cx={xFor(inspectedYear)} cy={yFor(inspectedProbability, axisMax)} r="5" className="research-cif-inspection-point" />
           </svg>
+          <svg className="research-cif-interaction-layer" role="img" viewBox="0 0 640 220" preserveAspectRatio="none" aria-label={`Saved research CIF. Five-year cumulative incidence ${percent(active.chart.temporal.risk5)}; ten-year cumulative incidence ${percent(active.chart.temporal.risk10)}. Use the pointer or year slider to inspect the right-continuous step curve.`} onPointerMove={handlePlotPointer} onPointerLeave={() => { setInspectedYear(10); setPlotHover(false); }}>
+            <title>Saved cumulative incidence function from persisted model output</title>
+            <rect x="34" y="26" width="572" height="164" fill="transparent" />
+          </svg>
+          {plotHover && <div className="research-cif-tooltip" role="tooltip"><strong>Year {inspectedYear.toFixed(1)}</strong><span>{percent(inspectedProbability)} cumulative incidence</span><span>Years {inspectedInterval}–{inspectedInterval + 1} increase: {percentagePoints(inspectedIncrease)}</span></div>}
         </div>
+        <p className="research-cig-caption">Y-axis: cumulative incidence (%) · X-axis: years since assessment (0–10). Shading marks the largest and smallest annual increases. Values are the saved step-function output; no interpolation is applied.</p>
+        <div className="research-cif-legend" aria-label="CIF interval highlights"><span><i className="research-cif-legend-largest" />Largest increase</span><span><i className="research-cif-legend-smallest" />Smallest increase</span><span><i className="research-cif-legend-both" />Both when tied</span></div>
         <p className="research-cig-placeholder-xaxis">Years since assessment · right-continuous CIF step</p>
         <p className="tiny muted">Data source: {String(active.raw.dataset_source)}. Target: first Framingham-recorded CVD event. Competing event: recorded death before CVD, cause unverified. The final recorded step is held to the documented 3,652.5-day administrative horizon; the curve is not interpolated.</p>
       </>}

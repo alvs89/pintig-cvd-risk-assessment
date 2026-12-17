@@ -1,8 +1,7 @@
-import { b, head, metric, recordsTable } from "../components/shared";
+﻿import { b, head, metric, recordsTable } from "../components/shared";
 import { patients, records, S, savedScreenings } from "../state/store";
 import { intakes27 } from "../state/intakes27";
-import { RiskDistributionChart } from "../components/RiskDistributionChart";
-import { ResearchRiskDistribution } from "../components/ResearchRiskDistribution";
+import { DashboardRiskDistribution } from "../components/ResearchRiskDistribution";
 export function DashboardPage() {
   const admin = S.user!.role === "admin";
   return (
@@ -31,7 +30,7 @@ export function DashboardPage() {
         </div>
         <div className={"panel"}>
           <h2>{"Assessment services"}</h2>
-          <p>{"✓ Patient management and risk assessment"}</p>
+          <p>{"âœ“ Patient management and risk assessment"}</p>
           <p className={"muted tiny"}>
             {
               "Review assessment activity, records, and results in one workspace."
@@ -39,8 +38,7 @@ export function DashboardPage() {
           </p>
         </div>
       </div>
-      <RiskDistributionChart records={records} administrator={admin} />
-      <ResearchRiskDistribution />
+      <DashboardRiskDistribution records={records} administrator={admin} />
       <section className={"panel"}>
         <h2>{"Recent assessments"}</h2>
         {recordsTable(records.slice().reverse().slice(0, 5))}
