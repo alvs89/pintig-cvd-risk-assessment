@@ -24,7 +24,7 @@ run_case <- function(mode) {
   scope$system2 <- function(command, ...) {
     if (command == "sha256sum") return(paste0(strrep(if (mode == "checksum") "f" else "a", 64), "  archive"))
     installs <<- installs + 1L
-    if (mode == "version") return(0L)
+    if (mode %in% c("version", "normalized")) return(0L)
     23L
   }
   scope$packageVersion <- function(...) {
