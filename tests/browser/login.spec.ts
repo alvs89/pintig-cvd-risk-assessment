@@ -15,6 +15,31 @@ for (const [role, email, password, heading] of [
   });
 }
 
+test("hosted credentials are authenticated by the backend instead of local demo passwords", async ({ page }) => {
+  await page.route("**/api/auth/login", async (route) => {
+    const request = route.request().postDataJSON();
+    expect(request.password).toBe("RenderGenerated-Password-Not-In-Frontend");
+    await route.fulfill({
+      json: {
+        access_token: "backend-issued-token",
+        user: { id: 1, email: "admin@pintig.demo", display_name: "System Administrator", role: "admin" },
+      },
+    });
+  });
+  await page.route("**/api/health", (route) => route.fulfill({
+    json: { database_connected: true, database_mode: "PostgreSQL" },
+  }));
+  await page.route("**/api/patients", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/assessments", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/intakes", (route) => route.fulfill({ json: [] }));
+
+  await page.goto("/");
+  await page.locator("#email").fill("admin@pintig.demo");
+  await page.locator("#password").fill("RenderGenerated-Password-Not-In-Frontend");
+  await page.getByRole("button", { name: "Sign in →", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Administrator Dashboard" })).toBeVisible();
+});
+
 test("forgot-password guidance explains the safe recovery route", async ({
   page,
 }) => {

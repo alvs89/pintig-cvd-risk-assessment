@@ -16,7 +16,7 @@ import { hasIntakeAnswers, seededIntake } from "./seededIntakes";
 import { simulate } from "../services/prediction";
 import { reportRows } from "../services/reports";
 import { createSnapshot } from "../services/snapshots";
-import type { AssessmentRecord, Confirmation, Page, Patient } from "../types/domain";
+import type { AssessmentRecord, Confirmation, Page, Patient, User } from "../types/domain";
 import { age } from "../utils/format";
 import { band, RISK_BAND_VERSION } from "../utils/risk";
 import { validateAssessmentForm } from "../utils/assessmentValidation";
@@ -568,11 +568,6 @@ export function handleSubmit(e: FormEvent) {
   if (form.id === "loginForm") {
     let email = $("email").value.trim().toLowerCase(),
       pass = $("password").value;
-    let u = users.find((x) => x.email === email && x.pass === pass && x.active);
-    if (!u) {
-      msg("Invalid email/password, or account is inactive.", true);
-      return render();
-    }
     S.user = null;
     S.apiAccessToken = null;
     S.databaseMode = null;
@@ -587,6 +582,11 @@ export function handleSubmit(e: FormEvent) {
         if (!response.ok) throw new Error("Backend sign-in failed. Check the API account and database connection.");
         const result = await response.json();
         if (typeof result.access_token !== "string") throw new Error("The backend did not return an access token.");
+        const account = result.user;
+        if (!account || !Number.isInteger(account.id) || typeof account.email !== "string" ||
+            typeof account.display_name !== "string" || !["admin", "worker"].includes(account.role)) {
+          throw new Error("The backend returned an invalid account profile.");
+        }
         const healthResponse = await fetch("/api/health");
         if (!healthResponse.ok) throw new Error("The backend health check failed.");
         const health = await healthResponse.json();
@@ -595,6 +595,14 @@ export function handleSubmit(e: FormEvent) {
         await loadBackendWorkspace(result.access_token, patients, records, intakes27);
         S.apiAccessToken = result.access_token;
         S.databaseMode = health.database_mode;
+        const u: User = {
+          id: account.id,
+          name: account.display_name,
+          email: account.email,
+          pass: "",
+          role: account.role,
+          active: true,
+        };
         S.user = u;
         S.page = "Dashboard";
         S.message = "";
