@@ -81,12 +81,14 @@ Offline installer failure-path tests (no installations):
 Rscript --vanilla backend/tests/test_r_installer.R
 ```
 
-A manual GitHub Actions workflow, `.github/workflows/verify-staging-docker.yml`,
-builds the complete Linux image and checks package loading/native libraries as
-`pintig`, with networking disabled and a 512 MiB runtime limit. It runs only via
-workflow_dispatch on `deployment-staging`; it neither publishes an image nor
-uses credentials, private artifacts or a database. It cannot run until an
-authorized push makes the workflow available. No workflow run was initiated.
+A GitHub Actions workflow, `.github/workflows/verify-staging-docker.yml`, runs
+on pushes to `deployment-staging` and can also be dispatched manually after the
+workflow exists on the repository's default branch. A staging-only push trigger
+lets verification run without adding this workflow to `main`. It builds the
+complete Linux image and checks package loading/native libraries as `pintig`,
+with networking disabled and a 512 MiB runtime limit. It neither publishes an
+image nor uses credentials, private artifacts or a database. No workflow run
+was initiated.
 
 On an authorized Linux Docker host:
 

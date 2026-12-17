@@ -1,5 +1,8 @@
 name: Verify staging Docker image
 on:
+  push:
+    branches:
+      - deployment-staging
   workflow_dispatch:
 permissions:
   contents: read
