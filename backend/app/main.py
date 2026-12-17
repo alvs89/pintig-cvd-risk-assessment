@@ -202,10 +202,13 @@ def create_screening(payload: ScreeningCreate, db: Session = Depends(get_session
 
 
 @app.get("/api/screenings", response_model=list[ScreeningView])
-def screening_history(patient_id: int = Query(ge=1), db: Session = Depends(get_session), user: User = Depends(require_staff)):
-    if not db.get(Patient, patient_id):
-        raise HTTPException(status_code=404, detail="Patient not found.")
-    rows = db.scalars(select(EligibilityScreening).where(EligibilityScreening.patient_id == patient_id).order_by(EligibilityScreening.created_at.desc(), EligibilityScreening.id.desc()))
+def screening_history(patient_id: int | None = Query(default=None, ge=1), db: Session = Depends(get_session), user: User = Depends(require_staff)):
+    query = select(EligibilityScreening)
+    if patient_id is not None:
+        if not db.get(Patient, patient_id):
+            raise HTTPException(status_code=404, detail="Patient not found.")
+        query = query.where(EligibilityScreening.patient_id == patient_id)
+    rows = db.scalars(query.order_by(EligibilityScreening.created_at.desc(), EligibilityScreening.id.desc()))
     return [{"id": row.id, "patient_id": row.patient_id, "age_years": row.age_years, "protocol_version": row.protocol_version, "answers": row.answers, "eligible": row.eligible, "status": _screening_status(row.answers, row.age_years), "created_at": row.created_at} for row in rows]
 
 

@@ -161,7 +161,7 @@ export function PreliminaryResearchCigPanel({ patient, result, screening, access
         </button>
       </div>
       {!liveInferenceEnabled && <div className="research-cig-warning" role="status">
-        <strong>New RSF predictions are temporarily unavailable in this hosted demonstration.</strong> Results shown below are previously saved research predictions retrieved from the database; opening this page does not generate a new prediction.
+        <strong>New RSF predictions are temporarily unavailable in this hosted demonstration.</strong> Results shown below are previously saved research predictions retrieved from the database; opening this page does not generate a new prediction. Saved results remain linked to their original predictor snapshots and do not reflect edits to the current questionnaire.
       </div>}
       <div className="research-cig-warning" role="note">
         <strong>Preliminary Framingham research model — for technical demonstration only.</strong> Not validated for the Filipino population and not intended for clinical decision-making. This recorded-CVD proxy differs from the intended Philippine major-event outcome.

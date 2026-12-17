@@ -1,39 +1,21 @@
 import { b, head, metric, recordsTable } from "../components/shared";
-import { patients, records, S, users } from "../state/store";
-import { T } from "../utils/format";
+import { patients, records, S, savedScreenings } from "../state/store";
+import { intakes27 } from "../state/intakes27";
 import { RiskDistributionChart } from "../components/RiskDistributionChart";
 import { ResearchRiskDistribution } from "../components/ResearchRiskDistribution";
 export function DashboardPage() {
-  let admin = S.user!.role === "admin";
+  const admin = S.user!.role === "admin";
   return (
     <>
       {head(
         admin ? "Administrator Dashboard" : "Healthcare Dashboard",
         "Patient and assessment activity overview.",
       )}
-      <div className={"cards"}>
-        {admin ? (
-          <>
-            {metric("User accounts", users.length)}
-            {metric("Active accounts", users.filter((u) => u.active).length)}
-            {metric("Registered patients", patients.length)}
-            {metric("Assessment records", records.length)}
-          </>
-        ) : (
-          <>
-            {metric("Registered patients", patients.length)}
-            {metric("Total assessments", records.length)}
-            {metric(
-              "Assessed patients",
-              new Set(records.map((r) => r.pid)).size,
-            )}
-            {metric(
-              "This month",
-              records.filter((r) => r.date.slice(0, 7) === T().slice(0, 7))
-                .length,
-            )}
-          </>
-        )}
+      <div className="cards" aria-label="Database-backed workspace statistics">
+        {metric("Registered patients", patients.length)}
+        {metric("Eligibility screenings", savedScreenings.size)}
+        {metric("Saved questionnaires", intakes27.length)}
+        {metric("Ordinary assessments", records.length)}
       </div>
       <div className={"twocol"}>
         <div className={"panel"}>

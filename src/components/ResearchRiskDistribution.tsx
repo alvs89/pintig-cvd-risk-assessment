@@ -24,6 +24,8 @@ export function ResearchRiskDistribution() {
   const [error, setError] = useState("");
   const token = S.apiAccessToken;
   useEffect(() => {
+    setData(null);
+    setError("");
     if (!token) return;
     const controller = new AbortController();
     fetch("/api/research/distribution", {
@@ -39,6 +41,25 @@ export function ResearchRiskDistribution() {
         return response.json() as Promise<Distribution>;
       })
       .then((value) => {
+        const expected = new Set<Band>(["Very Low", "Low", "Moderate", "High", "Very High"]);
+        const categoryCounts = new Map<Band, number>();
+        for (const row of value.categories) {
+          if (!expected.has(row.category) || categoryCounts.has(row.category) || !Number.isInteger(row.count) || row.count < 0)
+            throw new Error("The saved research distribution contains invalid category totals.");
+          categoryCounts.set(row.category, row.count);
+        }
+        const predictionCounts = new Map<Band, number>();
+        for (const prediction of value.predictions) {
+          if (!expected.has(prediction.risk_band) || !Number.isFinite(prediction.risk10) || prediction.risk10 < 0 || prediction.risk10 > 1)
+            throw new Error("A saved research prediction failed category or probability validation.");
+          predictionCounts.set(prediction.risk_band, (predictionCounts.get(prediction.risk_band) ?? 0) + 1);
+        }
+        if (categoryCounts.size !== expected.size ||
+            [...categoryCounts.values()].reduce((sum, count) => sum + count, 0) !== value.total ||
+            value.predictions.length !== value.total ||
+            [...expected].some((category) => (categoryCounts.get(category) ?? -1) !== (predictionCounts.get(category) ?? 0)) ||
+            value.research_only !== true || value.clinical_deployment_authorized !== false)
+          throw new Error("Persisted research counts do not match the saved prediction records.");
         if (!controller.signal.aborted) {
           setData(value);
           setError("");
@@ -63,7 +84,7 @@ export function ResearchRiskDistribution() {
     >
       <div className="distribution-heading">
         <h2>Research Demonstration Distribution</h2>
-        <span>{data?.total ?? 0} saved predictions</span>
+        <span>{data ? `${data.total} saved predictions` : error ? "Unavailable" : "Loading saved predictions…"}</span>
       </div>
       <p className="research-cig-warning">
         <strong>

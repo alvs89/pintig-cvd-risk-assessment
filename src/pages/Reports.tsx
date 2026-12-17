@@ -4,8 +4,10 @@ import { b, head, patientIdent, sel } from "../components/shared";
 import { reportRows } from "../services/reports";
 import { P, S } from "../state/store";
 import { esc } from "../utils/format";
+import { ResearchPredictionHistory } from "../components/ResearchPredictionHistory";
 export function ReportsPage() {
-  const rows = reportRows();
+  const research = S.report === "Research";
+  const rows = research ? [] : reportRows();
   return (
     <>
       {head("Reports", "Patient and assessment summaries.")}
@@ -17,10 +19,11 @@ export function ReportsPage() {
             [
               ["Patients", "Registered Patients"],
               ["Assessments", "Risk Assessments"],
+              ["Research", "Saved RSF Predictions"],
             ],
             S.report,
           )}
-          <div
+          {!research && <div
             className={"toolbar pintig-table-filters"}
             role={"search"}
             aria-label={"Filter report records"}
@@ -61,7 +64,7 @@ export function ReportsPage() {
               )}
             </Select>
             {b("Clear filters", "clearReport")}
-          </div>
+          </div>}
         </div>
         <div id={"reportLiveResults"} className={"pintig-live-results"}>
           <div className="report-summary">
@@ -69,23 +72,23 @@ export function ReportsPage() {
               <h2>
                 {S.report === "Patients"
                   ? "Registered Patients"
-                  : "Risk Assessments"}
+                  : research ? "Saved RSF Predictions" : "Risk Assessments"}
               </h2>
-              <div
+              {!research && <div
                 className="report-count"
                 role="status"
                 aria-live="polite"
                 aria-atomic="true"
               >
                 ({rows.length} {rows.length === 1 ? "record" : "records"} found)
-              </div>
+              </div>}
             </div>
-            <div className="actions report-actions">
+            {!research && <div className="actions report-actions">
               {b("Export CSV", "exportCSV")}
               {b("Print", "print")}
-            </div>
+            </div>}
           </div>
-          <div className={"tablewrap"}>
+          {research ? <ResearchPredictionHistory /> : <div className={"tablewrap"}>
             <table>
               <thead>
                 <tr>
@@ -140,8 +143,8 @@ export function ReportsPage() {
                     )}
               </tbody>
             </table>
-          </div>
-          {rows.length ? (
+          </div>}
+          {research || rows.length ? (
             ""
           ) : (
             <>

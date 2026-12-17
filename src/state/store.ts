@@ -8,6 +8,7 @@ import type {
 import { originalPatients } from "./originalPatients";
 import { createAdditionalPopulation } from "./additionalPatients";
 import { seedFictionalDemoQuestionnaires } from "./intakes27";
+import type { PreAssessment } from "../services/preAssessment";
 const additionalPopulation = createAdditionalPopulation();
 export const users: User[] = [
   {
@@ -74,6 +75,8 @@ export const records: AssessmentRecord[] = [
   },
   ...additionalPopulation.records,
 ];
+/** Persisted eligibility screenings keyed by their database record ID. */
+export const savedScreenings = new Map<number, PreAssessment>();
 export const logs: AuditEntry[] = [
   { when: "2026-09-30", user: "System", action: "Initialized patient records" },
 ];

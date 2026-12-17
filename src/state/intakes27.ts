@@ -56,6 +56,8 @@ export function createIntake27(
 }
 export type Intake27 = ReturnType<typeof createIntake27> & {
   id: number;
+  /** Database screening linked to this persisted snapshot, when loaded from API. */
+  screeningId?: number;
   /** Clearly identifies the fictional, session-only presentation records. */
   demonstration?: boolean;
 };

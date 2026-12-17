@@ -1,4 +1,4 @@
-import ipaq from "../data/ipaq27.json";
+import ipaq from "../data/ipaq27.json" with { type: "json" };
 import type { Patient } from "../types/domain";
 import { age } from "../utils/format";
 import { additionalFeatures, PROTOCOL_QUESTIONS } from "./featureProtocolV1";

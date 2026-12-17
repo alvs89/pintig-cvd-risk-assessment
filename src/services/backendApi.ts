@@ -1,5 +1,7 @@
 import type { AssessmentRecord, Patient } from "../types/domain";
 import type { Intake27 } from "../state/intakes27";
+import type { PreAssessment } from "./preAssessment";
+import { screeningSignature } from "./preAssessment";
 
 export class BackendApiError extends Error {
   constructor(
@@ -85,6 +87,15 @@ type ApiAssessment = {
   riskBandVersion?: string | null;
 };
 
+type ApiScreening = {
+  id: number;
+  patient_id: number;
+  age_years: number;
+  protocol_version: string;
+  answers: Record<string, string>;
+  eligible: boolean;
+};
+
 function assessmentFromApi(item: ApiAssessment): AssessmentRecord {
   return {
     ...item,
@@ -100,13 +111,16 @@ export async function loadBackendWorkspace(
   patients: Patient[],
   records: AssessmentRecord[],
   intakes: Intake27[],
+  screenings: Map<number, PreAssessment>,
 ) {
-  const [patientRows, assessmentRows, intakeRows] = await Promise.all([
+  const [patientRows, assessmentRows, intakeRows, screeningRows] = await Promise.all([
     request<ApiPatient[]>("/api/patients", token),
     request<ApiAssessment[]>("/api/assessments", token),
-    request<{ id: number; snapshot: Intake27 }[]>("/api/intakes", token),
+    request<{ id: number; patient_id: number; screening_id: number; snapshot: Intake27 }[]>("/api/intakes", token),
+    request<ApiScreening[]>("/api/screenings", token),
   ]);
-  patients.splice(0, patients.length, ...patientRows.map(patientFromApi));
+  const mappedPatients = patientRows.map(patientFromApi);
+  patients.splice(0, patients.length, ...mappedPatients);
   records.splice(0, records.length, ...assessmentRows.map(assessmentFromApi));
   intakes.splice(
     0,
@@ -114,11 +128,24 @@ export async function loadBackendWorkspace(
     ...intakeRows.map((row) => ({
       ...row.snapshot,
       id: row.id,
+      patientId: row.patient_id,
+      screeningId: row.screening_id,
       demonstration:
         (row.snapshot as Intake27 & { demoSeed?: string }).demoSeed ===
         "PINTIG-RSF-DEMO-SEED-2026-12-17-v1",
     })),
   );
+  screenings.clear();
+  for (const row of screeningRows) {
+    const patient = mappedPatients.find((item) => item.id === row.patient_id);
+    if (!patient) continue;
+    screenings.set(row.id, {
+      pid: patient.id,
+      screeningId: row.id,
+      answers: { ...row.answers },
+      confirmed: screeningSignature(patient, row.answers),
+    });
+  }
 }
 
 export const apiRequest = request;

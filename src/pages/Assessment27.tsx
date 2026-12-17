@@ -14,7 +14,7 @@ import {
 } from "../services/assessment27";
 import { screeningForPatient } from "../services/preAssessment";
 import { createIntake27, intakes27 } from "../state/intakes27";
-import { P, patients, S, render, msg, log } from "../state/store";
+import { P, patients, S, render, msg, log, savedScreenings } from "../state/store";
 import { openPintigConfirm } from "../state/actions";
 import { age } from "../utils/format";
 import { numericError } from "../utils/numericValidation";
@@ -108,12 +108,7 @@ export function Assessment27Page() {
       setDietIndex(0);
       S.patientId = P(value)?.id ?? null;
       S.preAssessment = null;
-      const saved = [...intakes27]
-        .reverse()
-        .find((record) => record.patientId === S.patientId);
-      S.draft = saved
-        ? { ...saved.rawResponses, schema: INTAKE27_SCHEMA, pid: value }
-        : { schema: INTAKE27_SCHEMA, pid: value };
+      S.draft = { schema: INTAKE27_SCHEMA, pid: value };
       S.result = null;
       render();
     };
@@ -126,6 +121,32 @@ export function Assessment27Page() {
         onConfirm: change,
       });
     else change();
+  };
+  const loadSavedResponses = () => {
+    if (!p) return;
+    const saved = intakes27
+      .filter((record) => record.patientId === p.id)
+      .sort((left, right) => right.id - left.id)[0];
+    const screening = saved?.screeningId
+      ? savedScreenings.get(saved.screeningId)
+      : undefined;
+    if (!saved || !screening) {
+      msg("No saved eligible screening and questionnaire pair is available for this patient.", true);
+      render();
+      return;
+    }
+    S.draft = { ...saved.rawResponses, schema: INTAKE27_SCHEMA, pid: String(p.id) };
+    S.preAssessment = { ...screening, answers: { ...screening.answers } };
+    S.result = null;
+    S.assessmentSavedNotice = 0;
+    setIllustrativeError(null);
+    setResearchEstimate(null);
+    setResearchEstimateError(null);
+    setStepIndex(0);
+    setActivityIndex(0);
+    setDietIndex(0);
+    msg("Saved questionnaire and eligibility responses loaded. The separately saved RSF result remains historical and is not recalculated from edits.");
+    render();
   };
   const saveResponses = async () => {
     if (!finalStep) return;
@@ -264,6 +285,20 @@ export function Assessment27Page() {
             <p>
               Age at assessment: {age(p.dob)} years · Recorded sex: {p.sex}
             </p>
+          )}
+          {p && S.apiAccessToken && (
+            <div className="saved-response-actions">
+              <button
+                className="btn"
+                type="button"
+                onClick={loadSavedResponses}
+                disabled={!intakes27.some((record) => record.patientId === p.id && !!record.screeningId && savedScreenings.has(record.screeningId))}
+                data-testid="load-saved-responses"
+              >
+                Load Saved Responses
+              </button>
+              <span className="muted tiny">Loads this patient’s persisted eligibility screening and questionnaire snapshot.</span>
+            </div>
           )}
           <PreAssessmentCheck />
           <div className="model-availability" role="status">

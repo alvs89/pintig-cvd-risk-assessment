@@ -30,6 +30,7 @@ import {
   patients,
   records,
   render,
+  savedScreenings,
   S,
   U,
   users,
@@ -249,6 +250,7 @@ export function handleClick(e: ActionEvent) {
         }),
       }).then((saved) => {
         check.screeningId = saved.id;
+        savedScreenings.set(saved.id, { ...check, screeningId: saved.id });
         if (saved.eligible !== (decision.status === "eligible")) {
           msg("Backend eligibility result did not match the screening rules. Assessment paused.", true);
           return render();
@@ -592,7 +594,7 @@ export function handleSubmit(e: FormEvent) {
         const health = await healthResponse.json();
         if (!health.database_connected || !["PostgreSQL", "SQLite"].includes(health.database_mode))
           throw new Error("The configured database is unavailable.");
-        await loadBackendWorkspace(result.access_token, patients, records, intakes27);
+        await loadBackendWorkspace(result.access_token, patients, records, intakes27, savedScreenings);
         S.apiAccessToken = result.access_token;
         S.databaseMode = health.database_mode;
         const u: User = {
