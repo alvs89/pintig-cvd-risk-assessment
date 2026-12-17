@@ -6,6 +6,7 @@ import math
 import subprocess
 import os
 import shutil
+from threading import Lock
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,6 +24,12 @@ EVENT_MAPPING = {
 
 class ModelUnavailable(RuntimeError):
     pass
+
+
+# One Uvicorn process can serve several synchronous requests concurrently.
+# Avoid loading multiple copies of the frozen forest into separate R workers
+# on the 512 MiB staging instance. Predictions and model contents are unchanged.
+_INFERENCE_LOCK = Lock()
 
 
 @lru_cache(maxsize=1)
@@ -52,12 +59,13 @@ def predict_cif(predictors: PredictorInput) -> dict:
         raise ModelUnavailable(status["reason"])
     payload = predictors.model_dump()
     try:
-        run = subprocess.run(
-            [shutil.which(RSCRIPT) or RSCRIPT, str(R_INFERENCE)], input=json.dumps(payload, separators=(",", ":")),
-            text=True, capture_output=True, cwd=str(MODEL_FILE.parent), timeout=60, check=False,
-            env={**os.environ, "PINTIG_RSF_MODEL_FILE": str(MODEL_FILE)},
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        with _INFERENCE_LOCK:
+            run = subprocess.run(
+                [shutil.which(RSCRIPT) or RSCRIPT, str(R_INFERENCE)], input=json.dumps(payload, separators=(",", ":")),
+                text=True, capture_output=True, cwd=str(MODEL_FILE.parent), timeout=60, check=False,
+                env={**os.environ, "PINTIG_RSF_MODEL_FILE": str(MODEL_FILE)},
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ModelUnavailable("The local R research inference worker could not complete.") from exc
     if run.returncode != 0:

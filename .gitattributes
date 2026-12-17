@@ -1,0 +1,2 @@
+# Linux entrypoints must retain a valid shebang after Windows checkouts.
+*.sh text eol=lf

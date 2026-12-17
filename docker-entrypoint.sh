@@ -14,6 +14,6 @@ if [ -f "$model_file" ]; then
   chmod 0440 "$model_file"
 fi
 if [ "${1:-serve}" = "serve" ]; then
-  exec su -s /bin/sh pintig -c 'cd /app && python -m alembic -c alembic.ini upgrade head && exec uvicorn backend.app.main:app --host 0.0.0.0 --port "${PORT:-10000}" --proxy-headers'
+  exec su -s /bin/sh pintig -c 'cd /app && python -m alembic -c alembic.ini upgrade head && exec uvicorn backend.app.main:app --host 0.0.0.0 --port "${PORT:-10000}" --workers 1 --proxy-headers'
 fi
 exec su -s /bin/sh pintig -c "cd /app && $*"

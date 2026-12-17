@@ -1,0 +1,24 @@
+name: Verify staging Docker image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_name == 'deployment-staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build complete image (no credentials or private model)
+        run: docker build --progress=plain --tag pintig-staging:verify .
+      - name: Verify post-cleanup packages as runtime user under 512 MiB
+        run: |
+          docker run --rm --network=none --memory=512m --memory-swap=512m \
+            --user pintig --entrypoint /bin/sh pintig-staging:verify -c '
+              Rscript --vanilla /opt/pintig-r/verify_r_runtime.R /opt/pintig-r/r-packages.lock &&
+              python /opt/pintig-r/verify_shared_libraries.py &&
+              python -c "import ssl, fastapi, uvicorn, sqlalchemy, psycopg, alembic, pydantic"
+            '

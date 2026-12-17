@@ -140,6 +140,11 @@ Verify in staging, using fictional records only:
 
 ## Local fallback and references
 
+For pinned R dependencies, native-library cleanup checks, the dependency failure
+analysis and manual Linux verification commands, see
+[R runtime provisioning](R_RUNTIME_PROVISIONING.md). A successful frontend build
+does not verify Linux package compilation, model inference or the 512 MiB limit.
+
 ### Frontend build-context regression check
 
 The `**/data/**` Docker exclusion also matches `src/data/ipaq27.json`, a

@@ -18,27 +18,33 @@ ENV DEBIAN_FRONTEND=noninteractive \
     OMP_NUM_THREADS=1 \
     OPENBLAS_NUM_THREADS=1 \
     MKL_NUM_THREADS=1 \
+    R_LIBS_SITE=/opt/pintig-r/library \
     PINTIG_FRONTEND_DIST=/app/frontend \
     PINTIG_RSF_INFERENCE_SCRIPT=/app/backend/deployment/infer_7p_rsf.R \
     PINTIG_RSF_MODEL_MANIFEST=/app/backend/deployment/research_model_manifest.json \
     PINTIG_RSF_MODEL_FILE=/var/data/questionnaire_rsf_500.rds
 WORKDIR /app
 COPY backend/requirements.txt /app/backend/requirements.txt
+COPY backend/deployment/install_r_dependencies.R backend/deployment/verify_r_runtime.R backend/deployment/r-packages.lock backend/deployment/verify_shared_libraries.py /opt/pintig-r/
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates build-essential libcurl4-openssl-dev libssl-dev libxml2-dev \
+      ca-certificates build-essential cmake gfortran pkg-config pandoc \
+      libcurl4-openssl-dev libssl-dev libxml2-dev libicu-dev libglpk-dev libuv1-dev \
       libpq5 libpq-dev libgomp1 python3 python3-pip python3-venv \
-    && Rscript -e 'install.packages(c("Rcpp", "data.tree", "DiagrammeR"), repos="https://cloud.r-project.org")' \
-    && Rscript -e 'install.packages("https://cran.r-project.org/src/contrib/Archive/jsonlite/jsonlite_2.0.0.tar.gz", repos=NULL, type="source")' \
-    && Rscript -e 'install.packages("https://cran.r-project.org/src/contrib/Archive/randomForestSRC/randomForestSRC_3.9.0.tar.gz", repos=NULL, type="source")' \
-    && Rscript -e 'stopifnot(as.character(packageVersion("randomForestSRC")) == "3.9.0", as.character(packageVersion("jsonlite")) == "2.0.0")' \
+    && Rscript --vanilla /opt/pintig-r/install_r_dependencies.R /opt/pintig-r/r-packages.lock /opt/pintig-r/library \
     && apt-mark manual libgomp1 \
     && python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir -r /app/backend/requirements.txt \
+    && /opt/venv/bin/pip check \
     && useradd --create-home --shell /bin/bash --uid 10001 pintig \
     && mkdir -p /home/pintig/.ssh \
     && chown -R pintig:pintig /home/pintig \
     && chmod 0700 /home/pintig/.ssh \
-    && apt-get purge -y --auto-remove build-essential libpq-dev libcurl4-openssl-dev libssl-dev libxml2-dev \
+    && /opt/venv/bin/python /opt/pintig-r/verify_shared_libraries.py --retain \
+    && apt-get purge -y --auto-remove build-essential cmake gfortran pkg-config \
+         libpq-dev libcurl4-openssl-dev libssl-dev libxml2-dev libicu-dev libglpk-dev libuv1-dev \
+    && /opt/venv/bin/python /opt/pintig-r/verify_shared_libraries.py \
+    && su -s /bin/sh pintig -c 'Rscript --vanilla /opt/pintig-r/verify_r_runtime.R /opt/pintig-r/r-packages.lock' \
+    && /opt/venv/bin/python -c 'import ssl, fastapi, uvicorn, sqlalchemy, psycopg, alembic, pydantic' \
     && rm -rf /var/lib/apt/lists/* /root/.cache
 ENV PATH="/opt/venv/bin:${PATH}"
 COPY backend/app ./backend/app
