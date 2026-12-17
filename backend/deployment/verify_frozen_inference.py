@@ -6,16 +6,44 @@ PINTIG_RSF_* paths. No database, Supabase, training or writes to the model.
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 
-from backend.app.model_service import artifact_status, predict_cif
+from backend.app.model_service import ModelUnavailable, artifact_status, predict_cif
 from backend.app.schemas import PredictorInput
-from backend.app.settings import EXPECTED_MODEL_SHA256, MODEL_FILE
+from backend.app.settings import EXPECTED_MODEL_SHA256, MODEL_FILE, R_INFERENCE, RSCRIPT
 
 
 def digest() -> str:
     with MODEL_FILE.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def report_worker_diagnostic(profile: dict[str, int | float]) -> None:
+    """Expose the R worker's bounded stderr only in this private smoke tool."""
+    try:
+        result = subprocess.run(
+            [shutil.which(RSCRIPT) or RSCRIPT, str(R_INFERENCE)],
+            input=json.dumps(profile, separators=(',', ':')),
+            text=True,
+            capture_output=True,
+            cwd=str(MODEL_FILE.parent),
+            timeout=60,
+            env={**os.environ, 'PINTIG_RSF_MODEL_FILE': str(MODEL_FILE)},
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f'R worker diagnostic could not start or timed out: {type(exc).__name__}')
+        return
+    if result.returncode:
+        print(f'R worker diagnostic exit status: {result.returncode}')
+        print('R worker stderr (fictional predictors only):')
+        print(result.stderr[-4000:] or '<empty>')
+    else:
+        print('Direct R worker exited successfully; failure is in the Python response validation path.')
 
 
 def main() -> None:
@@ -24,7 +52,11 @@ def main() -> None:
     before = digest()
     profile = dict(age_years=58, sex_male=1, sbp_mmhg=132, dbp_mmhg=82,
                    bmi_kg_m2=27.4, current_smoker=0, bp_medication=0)
-    first = predict_cif(PredictorInput(**profile))
+    try:
+        first = predict_cif(PredictorInput(**profile))
+    except ModelUnavailable:
+        report_worker_diagnostic(profile)
+        raise
     repeat = predict_cif(PredictorInput(**profile))
     other = predict_cif(PredictorInput(**{**profile, 'age_years': 65, 'sbp_mmhg': 160,
                                        'current_smoker': 1, 'bp_medication': 1}))
