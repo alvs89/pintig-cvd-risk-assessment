@@ -10,7 +10,7 @@ function stagingPassword() {
 }
 
 for (const width of [1440, 820, 390])
-  test(`saved CIF experience preserves the 27-predictor compatibility gate without a placeholder graph at ${width}px`, async ({ page }) => {
+  test(`saved CIF remains available with the 27-predictor gate closed at ${width}px`, async ({ page }) => {
     const password = stagingPassword();
     test.skip(!password, "Provide the ignored staging environment file or worker password variable for this authenticated test.");
     await page.setViewportSize({ width, height: 1000 });
@@ -31,14 +31,18 @@ for (const width of [1440, 820, 390])
 
     const result = page.getByTestId("preliminary-rsf-panel");
     await expect(result).toBeVisible();
+    const compatibilitySection = result.locator(".research-cig-compatibility-section");
+    await compatibilitySection.locator("summary").filter({ hasText: "Questionnaire compatibility" }).click();
     await expect(result.getByTestId("research-cig-compatibility")).toContainText("27-predictor research workflow");
     const details = result.getByTestId("research-cig-compatibility").locator("details");
     await details.locator("summary").click();
     await expect(details.locator("ul li").first()).toBeVisible();
-    await expect(result.getByTestId("research-cig-placeholder-curve")).toHaveCount(0);
-    await expect(result.locator(".research-cig-plot")).toHaveCount(0);
+    await expect(result.locator(".research-cig-placeholder")).toHaveCount(0);
+    await expect(result.getByTestId("preliminary-rsf-cif-curve")).toBeVisible();
+    await expect(result.getByTestId("research-cif-risk-10-year")).toBeVisible();
+    await expect(result.locator(".research-cig-risk-primary")).toContainText("Previously saved result");
     await expect(page.locator(".research-cig")).toHaveCount(1);
-    await expect(result).toContainText("New RSF predictions are temporarily unavailable");
+    await expect(result).toContainText("New predictions are unavailable in this hosted environment");
     expect(researchRequests).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });

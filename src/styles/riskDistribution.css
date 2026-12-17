@@ -183,3 +183,73 @@
   .saved-cif-plot { height: 235px; padding: 8px; }
   .research-cif-horizon text { font-size: 9px; }
 }
+
+/* Saved research CIF results: emphasize the patient-specific values and chart. */
+.research-cig-heading{align-items:center;margin-bottom:10px}
+.research-cig-heading h2{font-size:21px;letter-spacing:-.02em;color:#17344a}
+.research-cig-subtitle{margin:4px 0 0!important}
+.research-cig-primary-notice{margin:12px 0;padding:11px 14px;line-height:1.5}
+.research-cig-primary-notice strong{display:inline;margin-right:4px}
+.research-cig-secondary{border:1px solid #d9e4e9;border-radius:10px;margin:10px 0;background:#fbfcfd;color:#234153}
+.research-cig-secondary>summary{padding:12px 14px;font-weight:700;color:#17485b;cursor:pointer}
+.research-cig-secondary[open]>summary{border-bottom:1px solid #e1e9ed}
+.research-cig-secondary>*:not(summary){margin:14px}
+.research-cig-compatibility-section{margin:10px 0 16px}
+.research-cig-compatibility-section .research-cig-compatibility{margin:0 14px 14px}
+.research-cig-history-control{display:grid;grid-template-columns:auto minmax(220px,420px);align-items:center;gap:10px;margin:14px 0}
+.research-cig-history-control label{font-size:13px;font-weight:700;color:#315163}
+.research-cig-history-control select{min-height:42px;padding:9px 12px;border:1px solid #cbdbe3;border-radius:9px;background:#fff;color:#17344a;font:inherit}
+.research-cig-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 8px}
+.research-cig-metric,.research-cig-risk-primary{min-width:0;min-height:92px;padding:13px 15px;border:1px solid #d8e5e9;border-radius:11px;background:#f7fafb;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.research-cig-risk-primary{grid-column:span 2;background:#eaf6f5;border-color:#b8dcda}
+.research-cig-risk-primary>span:first-child,.research-cig-metric>span{font-size:12px;line-height:1.35;color:#426171;font-weight:650}
+.research-cig-risk-primary strong{color:#08767b;font-size:clamp(28px,3vw,38px);line-height:1.1;font-variant-numeric:tabular-nums}
+.research-cig-risk-primary>span:last-child,.research-cig-metric small{font-size:11px;color:#587482;line-height:1.4}
+.research-cig-metric strong{font-size:21px;line-height:1.2;color:#173b52;font-variant-numeric:tabular-nums}
+.research-cig-metric .risk-category-very-low,.research-cig-metric .risk-category-low{color:#14704e}
+.research-cig-metric .risk-category-moderate{color:#8a5b08}
+.research-cig-metric .risk-category-high{color:#a34b15}
+.research-cig-metric .risk-category-very-high{color:#a72c42}
+.research-cig-model-meta{font-size:11px;color:#617986;margin:0 0 16px}
+.research-cig-chart-section{margin:8px 0 18px;padding-top:14px;border-top:1px solid #e3eaee}
+.research-cig-chart-section>h3{font-size:17px;margin:0 0 12px;color:#17344a}
+.research-cig-axis-layout{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:stretch}
+.research-cig-y-axis-title{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;color:#405f70;font-size:12px;font-weight:700}
+.saved-cif-plot{height:330px;padding:12px 14px}
+.saved-cif-plot .research-cig-axis-label{font-size:12px}
+.saved-cif-plot .research-cif-curve{stroke-width:3.2;stroke-linejoin:miter;stroke-linecap:butt}
+.research-cig-horizon-5 text,.research-cig-horizon-10 text{font-size:11px}
+.research-cig-x-axis-title{text-align:center;font-size:12px!important;font-weight:700;color:#405f70;margin:7px 0 0}
+.research-cig-year-inspector{display:grid;grid-template-columns:minmax(90px,auto) minmax(150px,1fr);align-items:center;gap:3px 16px;padding:12px 14px;margin-top:10px;border:1px solid #e0e9ed;border-radius:10px;background:#f8fafb}
+.research-cig-year-inspector .research-cig-year-control{margin:0;font-size:12px}
+.research-cig-year-inspector input[type=range]{width:100%;accent-color:#087d81;cursor:pointer}
+.research-cig-year-inspector input[type=range]:focus-visible{outline:3px solid #2dbbb5;outline-offset:4px;border-radius:4px}
+.research-cig-year-inspector .research-cig-inspection{grid-column:1/-1;margin:2px 0 0;font-size:13px;line-height:1.5}
+.saved-cif-tooltip{max-width:250px}
+.research-cig-predictors dl,.research-cig-provenance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px}
+.research-cig-predictors dl>div,.research-cig-provenance>div{min-width:0;padding:10px 12px;border:1px solid #e1e9ed;border-radius:8px;background:white}
+.research-cig-predictors dt,.research-cig-provenance dt{font-size:11px;color:#57717f;font-weight:650}
+.research-cig-predictors dd,.research-cig-provenance dd{margin:4px 0 0;font-size:14px;color:#183d52;font-weight:700;overflow-wrap:anywhere}
+.research-cig-predictors .tiny{margin:0 14px 14px;line-height:1.55}
+.research-cig-secondary .tablewrap{margin:12px 14px 14px}
+.research-cig-secondary table{font-size:13px}
+.research-cig-secondary th,.research-cig-secondary td{padding:10px 12px}
+.research-cig .research-cig-compatibility{font-size:13px}
+@media(max-width:850px){.research-cig-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.research-cig-risk-primary{grid-column:span 1}.research-cig-metric{min-height:86px}}
+@media(max-width:570px){
+  .research-cig-heading h2{font-size:19px}
+  .research-cig-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .research-cig-risk-primary{grid-column:1/-1}
+  .research-cig-metric{padding:11px;min-height:82px}
+  .research-cig-metric strong{font-size:18px}
+  .research-cig-history-control{grid-template-columns:1fr;gap:5px}
+  .research-cig-axis-layout{grid-template-columns:18px minmax(0,1fr);gap:4px}
+  .saved-cif-plot{height:250px;padding:7px 5px}
+  .saved-cif-plot > svg:first-child{inset:8px 4px;width:calc(100% - 8px);height:calc(100% - 16px)}
+  .saved-cif-plot > .research-cif-interaction-layer{inset:8px 4px;width:calc(100% - 8px);height:calc(100% - 16px)}
+  .saved-cif-plot .research-cig-axis-label{font-size:10px}
+  .research-cig-horizon text{font-size:9px}
+  .research-cig-year-inspector{grid-template-columns:1fr;gap:4px;padding:10px}
+  .research-cig-year-inspector .research-cig-inspection{grid-column:auto}
+  .research-cig-predictors dl,.research-cig-provenance{grid-template-columns:1fr}
+}

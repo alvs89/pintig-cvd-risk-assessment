@@ -77,6 +77,65 @@ test("saved fictional RSF records populate a separate dashboard and patient prof
   await systolic.fill("125");
   await expect(page.getByTestId("load-saved-responses")).toBeVisible();
   await expect(page.getByTestId("preliminary-rsf-panel")).toHaveCount(0);
+
+  await page.locator("#assessment-section-shortcut").selectOption({ label: "Review and save" });
+  let newInferenceRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/research/predictions") && request.method() === "POST") newInferenceRequests++;
+  });
+  const savedPredictionsResponse = page.waitForResponse((response) =>
+    response.request().method() === "GET" && /\/api\/research\/predictions\?patient_id=/.test(response.url()),
+  );
+  await page.getByRole("button", { name: "Calculate Risk", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Assessment Result", exact: true })).toBeVisible();
+  const savedPredictions = await savedPredictionsResponse;
+  expect(savedPredictions.status()).toBe(200);
+  const rows = await savedPredictions.json() as Array<Record<string, any>>;
+  const researchPanel = page.getByTestId("preliminary-rsf-panel");
+  await expect(researchPanel.getByTestId("preliminary-rsf-cif-curve")).toBeVisible();
+  const selectedPredictionId = Number(await researchPanel.locator("#research-cif-history").inputValue());
+  const selectedPrediction = rows.find((row) => row.prediction_id === selectedPredictionId);
+  expect(selectedPrediction).toBeDefined();
+  const riskAtYear = (year: number) => {
+    let risk = 0;
+    selectedPrediction!.cif.times.forEach((time: number, index: number) => {
+      if (time / 365.25 <= year + 1e-10) risk = selectedPrediction!.cif.probabilities[index];
+    });
+    return `${(risk * 100).toFixed(2)}%`;
+  };
+  await expect(researchPanel.getByTestId("research-cif-risk-5-year")).toHaveText(riskAtYear(5));
+  await expect(researchPanel.getByTestId("research-cif-risk-10-year")).toHaveText(riskAtYear(10));
+  await expect(researchPanel.locator(".risk-category")).toHaveText(selectedPrediction!.risk_band);
+  await expect(researchPanel.locator(".research-cig-risk-primary")).toContainText(`Previously saved result #${selectedPredictionId}`);
+  const axisMax = Math.min(1, Math.max(0.05, Math.ceil((selectedPrediction!.risk10 / 0.05) * 1.15) * 0.05));
+  const chartX = (year: number) => 34 + (year / 10) * 572;
+  const chartY = (risk: number) => 190 - Math.max(0, Math.min(1, risk / axisMax)) * 164;
+  let expectedCurve = `M ${chartX(0)} ${chartY(0)}`;
+  selectedPrediction!.cif.times.forEach((time: number, index: number) => {
+    expectedCurve += ` H ${chartX(time / 365.25)} V ${chartY(selectedPrediction!.cif.probabilities[index])}`;
+  });
+  await expect(researchPanel.getByTestId("preliminary-rsf-cif-curve")).toHaveAttribute("d", expectedCurve);
+  const yearSlider = researchPanel.getByRole("slider", { name: "Select a year on the cumulative incidence curve" });
+  await yearSlider.press("Home");
+  await expect(researchPanel.locator("#saved-cif-inspection")).toContainText(riskAtYear(0));
+  await yearSlider.press("End");
+  await expect(researchPanel.locator("#saved-cif-inspection")).toContainText(riskAtYear(10));
+  const predictors = researchPanel.locator(".research-cig-predictors");
+  await predictors.locator("summary").click();
+  const predictorGrid = predictors.getByTestId("research-cif-predictor-grid");
+  await expect(predictorGrid.locator("div")).toHaveCount(7);
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.age_years + " years");
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.sbp_mmhg + " mmHg");
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.dbp_mmhg + " mmHg");
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.bmi_kg_m2 + " kg/m²");
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.sex_male === 1 ? "Male" : "Female");
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.current_smoker === 1 ? "Yes" : "No");
+  await expect(predictorGrid).toContainText(selectedPrediction!.predictors.bp_medication === 1 ? "Yes" : "No");
+  await researchPanel.locator(".research-cig-secondary").filter({ hasText: "Annual cumulative incidence" }).locator("summary").click();
+  await expect(researchPanel.locator(".research-cig-secondary table tbody tr")).toHaveCount(10);
+  await researchPanel.locator(".research-cig-secondary").filter({ hasText: "Model information and methodology" }).locator("summary").click();
+  await expect(researchPanel.locator(".research-cig-provenance")).toContainText(selectedPrediction!.modelVersion);
+  expect(newInferenceRequests).toBe(0);
   await page.getByRole("button", { name: /Reports/ }).click();
   await page.locator("#reportType").selectOption({ label: "Saved RSF Predictions" });
   const report = page.getByTestId("research-prediction-history");
