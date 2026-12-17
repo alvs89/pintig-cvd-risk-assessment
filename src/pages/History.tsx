@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { IntakeHistory27 } from "../components/IntakeHistory27";
+import { ResearchPredictionHistory } from "../components/ResearchPredictionHistory";
 import { TenYearProbabilityChart } from "../components/TenYearProbabilityChart";
 import { FurtherAssessmentPanel } from "../components/FurtherAssessmentPanel";
 import { storedFurtherAssessment } from "../services/furtherAssessment";
@@ -44,6 +45,7 @@ export function HistoryPage() {
         "Review preserved previous assessment records.",
       )}
       <IntakeHistory27 />
+      <ResearchPredictionHistory />
       <section className={"panel"}>
         <div
           className={"toolbar pintig-table-filters"}

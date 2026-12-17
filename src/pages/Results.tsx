@@ -7,8 +7,8 @@ import { styleFromText, withKeys } from "../components/markup";
 import { b, guidanceHtml, head, patientIdent, tag } from "../components/shared";
 import { generateGuidance } from "../services/guidance";
 import { ModelStatus } from "../components/ModelStatus";
-import { CumulativeIncidencePanel } from "../components/CumulativeIncidencePanel";
 import { ResearchCigPanel } from "../components/ResearchCigPanel";
+import { PreliminaryResearchCigPanel } from "../components/PreliminaryResearchCigPanel";
 import { AssessmentVisualizations } from "../components/AssessmentVisualizations";
 import { P, S } from "../state/store";
 import { screeningForPatient } from "../services/preAssessment";
@@ -140,13 +140,13 @@ export function ResultsPage() {
         patient={p}
         result={r}
         screening={screeningForPatient(S.preAssessment, p)}
+        showIllustrativePreview={false}
       />
-      <CumulativeIncidencePanel
-        compatibleOnly
-        risk={r.risk}
-        patientId={r.pid}
-        cif={r.cif}
-        predictionContext={r.predictionContext}
+      <PreliminaryResearchCigPanel
+        patient={p}
+        result={r}
+        screening={screeningForPatient(S.preAssessment, p)}
+        accessToken={S.apiAccessToken}
       />
       <FurtherAssessmentPanel
         assessment={r}

@@ -68,6 +68,22 @@
   background: #087d81;
   border-radius: inherit;
 }
+.demo-record-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #075b60;
+  background: #e3f4f2;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.research-prediction-history-row + .research-prediction-history-row {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #d9e3e8;
+}
 .distribution-row.risk-very-low { --category-color: #176b45; }
 .distribution-row.risk-low { --category-color: #24804a; }
 .distribution-row.risk-moderate { --category-color: #9a6a0a; }

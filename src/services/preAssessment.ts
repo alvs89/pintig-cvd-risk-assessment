@@ -8,6 +8,7 @@ import {
 } from "./preAssessmentRules.mjs";
 export interface PreAssessment {
   pid: number;
+  screeningId?: number;
   answers: Record<string, string>;
   confirmed: string | null;
 }

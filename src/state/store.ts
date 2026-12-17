@@ -83,6 +83,8 @@ seedFictionalDemoQuestionnaires(patients, users[0]);
 export const S: Session = {
   preAssessment: null,
   user: null,
+  apiAccessToken: null,
+  databaseMode: null,
   page: "Dashboard",
   patientId: null,
   editPatient: null,

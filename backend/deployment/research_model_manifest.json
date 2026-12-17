@@ -1,0 +1,17 @@
+{
+  "version": "FRAMINGHAM-7P-RSF-RESEARCH-20261015",
+  "purpose": "Local fictional-only research inference; NOT clinical model validation",
+  "source": "Modified Framingham teaching dataset baseline records",
+  "target": "First recorded CVD (Framingham flag CVD; excluded prior CHD and stroke)",
+  "competing": "Recorded death before CVD; deaths without CVD on same censoring day counted as competing; cause unverified",
+  "cohort_n": 4121,
+  "training_n": 3298,
+  "holdout_n": 823,
+  "censored": 3553,
+  "recorded_cvd_events": 362,
+  "prior_deaths": 206,
+  "horizon_days": 3652.5,
+  "predictor_names": ["age_years", "sex_male", "sbp_mmhg", "dbp_mmhg", "bmi_kg_m2", "current_smoker", "bp_medication"],
+  "training": "Complete case; age 35–70; PINTIG form-compatible physical ranges; 500 trees, mtry=3, nodesize=20, nsplit=10, logrankCR",
+  "gap": "Not equivalent to PURE MI/stroke/HF/CV-death endpoint or any clinically validated model."
+}

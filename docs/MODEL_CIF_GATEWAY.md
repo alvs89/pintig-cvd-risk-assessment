@@ -60,7 +60,7 @@ The gateway delegates full curve validation to the existing validateCif function
 
 ## Noninterference
 
-The primary patient-specific CIG remains hidden until compatible model data exist. The research CIG panel displays a generic illustrative preview in hosted production builds; local research inference remains limited to the approved fictional workflow. Framingham probabilities are neither substituted for the primary illustrative estimate nor attached to saved assessments. See LOCAL_RESEARCH_CIG.md.
+The primary patient-specific CIG remains hidden until compatible model data exist. In the local full-stack prototype, a separate explicitly triggered research panel may call the hash-verified seven-predictor Framingham RSF for fictional records and stores the resulting CIF as research-only history. Hosted production builds retain the generic illustrative preview. Framingham probabilities are neither substituted for the primary illustrative estimate nor attached to saved assessments. The 27-predictor experimental artifact remains behind its compatibility gate. See LOCAL_RESEARCH_CIG.md and PRELIMINARY_RSF_AUDIT.md.
 
 The local uncommitted scalar and factor visualization work was retained. This phase adds only an inactive pure adapter, isolated tests and documentation; it creates no server endpoints, dependencies, database updates, model changes, training data copies or commits.
 

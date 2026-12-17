@@ -31,18 +31,15 @@ export function riskDistribution(records: readonly DistributionRecord[]) {
   };
   let excluded = 0;
   for (const record of records) {
-    const isLegacy =
-      record?.riskBandVersion === LEGACY_RISK_BAND_VERSION ||
-      record?.riskBandVersion === undefined;
+    const isLegacy = record?.riskBandVersion === LEGACY_RISK_BAND_VERSION;
+    const isCurrent = record?.riskBandVersion === RISK_BAND_VERSION;
     if (
       !record ||
       typeof record.risk !== "number" ||
       !Number.isFinite(record.risk) ||
       record.risk < 0 ||
       record.risk > 1 ||
-      (record.riskBandVersion !== undefined &&
-        record.riskBandVersion !== RISK_BAND_VERSION &&
-        record.riskBandVersion !== LEGACY_RISK_BAND_VERSION) ||
+      (!isCurrent && !isLegacy) ||
       (isLegacy
         ? legacyBand(record.risk) !== record.band
         : band(record.risk) !== record.band)

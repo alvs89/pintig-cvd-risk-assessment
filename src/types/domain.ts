@@ -40,6 +40,7 @@ export interface Patient {
   phone: string;
   pin: string;
   facility: string;
+  fictionalDemo?: boolean;
 }
 export type AssessmentInputs = Record<string, string>;
 export type Factor = [name: string, contribution: number];
@@ -68,6 +69,8 @@ export interface Result extends Prediction {
   guidanceRules?: Guidance[];
 }
 export interface AssessmentRecord {
+  research_only?: false;
+  clinical_deployment_authorized?: false;
   preAssessmentVersion?: string;
   furtherAssessmentGuidance?: FurtherAssessmentSnapshot;
   prototypeFollowUpGuidance?: PrototypeFollowUpSnapshot;
@@ -102,6 +105,8 @@ export interface Confirmation {
 export interface Session {
   preAssessment: import("../services/preAssessment").PreAssessment | null;
   user: User | null;
+  apiAccessToken: string | null;
+  databaseMode: "PostgreSQL" | "SQLite" | null;
   page: Page;
   patientId: number | null;
   editPatient: number | null;

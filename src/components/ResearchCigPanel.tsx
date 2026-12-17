@@ -22,6 +22,7 @@ interface Props {
   patient: Patient;
   result: Result;
   screening: ScreeningAttestation | null;
+  showIllustrativePreview?: boolean;
 }
 const percent = (x: number) => (x * 100).toFixed(2) + "%";
 type CifPoint = { year: number; probability: number };
@@ -544,7 +545,7 @@ function ResearchCigCompatibility({ reasons }: { reasons: string[] }) {
   );
 }
 
-export function ResearchCigPanel({ patient, result, screening }: Props) {
+export function ResearchCigPanel({ patient, result, screening, showIllustrativePreview = true }: Props) {
   const [version, setVersion] = useState(0);
   const [reference, setReference] = useState(0.05);
   const [year, setYear] = useState(10);
@@ -672,7 +673,7 @@ export function ResearchCigPanel({ patient, result, screening }: Props) {
           Generating research graph…
         </p>
       )}
-      {showPlaceholder && <ResearchCigPlaceholder />}
+      {showPlaceholder && showIllustrativePreview && <ResearchCigPlaceholder />}
       {showPlaceholder && !observed && (
         <ResearchCigCompatibility reasons={compatibility.reasons} />
       )}

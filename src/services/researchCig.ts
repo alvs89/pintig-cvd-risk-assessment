@@ -7,6 +7,15 @@ import { assertLegacyCompatible } from "./assessment27";
 /** Private research-only model: NOT the intended PURE outcome. */
 export const RESEARCH_MODEL_VERSION = "FRAMINGHAM-7P-RSF-RESEARCH-20261015";
 export const RESEARCH_CIG_ENDPOINT = "http://127.0.0.1:8765/research-cif";
+export const RESEARCH_PREDICTOR_LABELS: Record<string, string> = {
+  age_years: "Age at assessment (years)",
+  sex_male: "Male sex indicator (0/1)",
+  sbp_mmhg: "Systolic blood pressure (mmHg)",
+  dbp_mmhg: "Diastolic blood pressure (mmHg)",
+  bmi_kg_m2: "BMI (kg/m²)",
+  current_smoker: "Current smoking indicator (0/1)",
+  bp_medication: "Blood-pressure medication indicator (0/1)",
+};
 export interface ResearchPoint {
   year: number;
   probability: number;
@@ -15,6 +24,15 @@ export interface ResearchCif {
   risk: number;
   points: ResearchPoint[];
   annual: ResearchPoint[];
+  temporal?: TemporalRiskSummary;
+}
+export type VerifiedResearchCif = ResearchCif & { temporal: TemporalRiskSummary };
+export interface TemporalRiskSummary {
+  risk5: number;
+  risk10: number;
+  annualIncreases: { startYear: number; endYear: number; increase: number }[];
+  largestAnnualIncrease: { increase: number; intervals: { startYear: number; endYear: number }[] };
+  smallestAnnualIncrease: { increase: number; intervals: { startYear: number; endYear: number }[] };
 }
 export interface ResearchInput {
   age_years: number;
@@ -29,6 +47,28 @@ const finite = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 const record = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** Summarize only saved annual step-function evaluations; no interpolation. */
+export function summarizeTemporalRisk(annual: ResearchPoint[]): TemporalRiskSummary {
+  if (annual.length !== 10 || annual.some((p, i) => p.year !== i + 1 || !finite(p.probability) || p.probability < 0 || p.probability > 1 || (i > 0 && p.probability < annual[i - 1].probability - 1e-12)))
+    throw new RangeError("A complete supported ten-year cumulative risk series is required.");
+  const increases = annual.map((point, index) => {
+    const previous = index === 0 ? 0 : annual[index - 1].probability;
+    const delta = point.probability - previous;
+    if (delta < -1e-12) throw new RangeError("Annual cumulative risk must not decrease.");
+    return { startYear: index, endYear: point.year, increase: Math.max(0, delta) };
+  });
+  const largest = Math.max(...increases.map((v) => v.increase));
+  const smallest = Math.min(...increases.map((v) => v.increase));
+  const intervalsFor = (value: number) => increases.filter((v) => v.increase === value).map(({ startYear, endYear }) => ({ startYear, endYear }));
+  return {
+    risk5: annual[4].probability,
+    risk10: annual[9].probability,
+    annualIncreases: increases,
+    largestAnnualIncrease: { increase: largest, intervals: intervalsFor(largest) },
+    smallestAnnualIncrease: { increase: smallest, intervals: intervalsFor(smallest) },
+  };
+}
 
 /** Restrict private research inference to the known fictional practice population. */
 export function isFictionalIntakePatient(p: Patient): boolean {
@@ -90,7 +130,7 @@ export function researchInputsFor(
   };
 }
 /** Reject incomplete or fabricated time points; never infer annual time series. */
-export function verifyResearchCif(input: unknown): ResearchCif | null {
+export function verifyResearchCif(input: unknown): VerifiedResearchCif | null {
   if (
     !record(input) ||
     input.schemaVersion !== "research-7p-cif-v1" ||
@@ -151,5 +191,7 @@ export function verifyResearchCif(input: unknown): ResearchCif | null {
     });
   }
   if (Math.abs(annual[9].probability - input.risk10) > 1e-12) return null;
-  return { risk: input.risk10, points, annual };
+  const temporal = summarizeTemporalRisk(annual);
+  if (Math.abs(temporal.risk10 - input.risk10) > 1e-12) return null;
+  return { risk: input.risk10, points, annual, temporal };
 }

@@ -16,10 +16,11 @@ import { hasIntakeAnswers, seededIntake } from "./seededIntakes";
 import { simulate } from "../services/prediction";
 import { reportRows } from "../services/reports";
 import { createSnapshot } from "../services/snapshots";
-import type { Confirmation, Page, Patient } from "../types/domain";
+import type { AssessmentRecord, Confirmation, Page, Patient } from "../types/domain";
 import { age } from "../utils/format";
-import { band } from "../utils/risk";
+import { band, RISK_BAND_VERSION } from "../utils/risk";
 import { validateAssessmentForm } from "../utils/assessmentValidation";
+import { apiRequest, loadBackendWorkspace, patientFromApiResponse } from "../services/backendApi";
 import { adminActions, allowedPages, canReveal } from "./permissions";
 import {
   log,
@@ -159,6 +160,8 @@ export function handleClick(e: ActionEvent) {
         log("Logged out");
         S.revealedId = null;
         S.user = null;
+        S.apiAccessToken = null;
+        S.databaseMode = null;
         S.preAssessment = null;
         S.patientId = null;
         S.historyId = null;
@@ -228,22 +231,36 @@ export function handleClick(e: ActionEvent) {
     if (!P(S.patientId)) return promptPatientSelection();
     const p = P(S.patientId),
       check = S.preAssessment;
-    if (
-      !p ||
-      !check ||
-      check.pid !== p.id ||
-      screeningDecision(check.answers, age(p.dob)).status !== "eligible"
-    )
+    if (!p || !check || check.pid !== p.id) return;
+    const decision = screeningDecision(check.answers, age(p.dob));
+    const continueEligible = () => {
+      if (decision.status !== "eligible") return;
+      check.confirmed = screeningSignature(p, check.answers);
+      S.draft = { ...S.draft, pid: String(p.id) };
+      S.message = "";
+      flushSync(() => render());
+      document.querySelector<HTMLElement>(".assessment-predictors input:not([type=hidden])")?.focus();
+    };
+    if (S.apiAccessToken) {
+      void apiRequest<{ id: number; eligible: boolean }>("/api/screenings", S.apiAccessToken, {
+        method: "POST", body: JSON.stringify({
+          patient_id: p.id, age_years: age(p.dob), protocol_version: SCREENING_VERSION,
+          answers: check.answers,
+        }),
+      }).then((saved) => {
+        check.screeningId = saved.id;
+        if (saved.eligible !== (decision.status === "eligible")) {
+          msg("Backend eligibility result did not match the screening rules. Assessment paused.", true);
+          return render();
+        }
+        continueEligible();
+      }).catch((error) => {
+        msg(error instanceof Error ? `Eligibility screening was not saved: ${error.message}` : "Eligibility screening was not saved.", true);
+        render();
+      });
       return;
-    check.confirmed = screeningSignature(p, check.answers);
-    S.draft = { ...S.draft, pid: String(p.id) };
-    S.message = "";
-    flushSync(() => render());
-    document
-      .querySelector<HTMLElement>(
-        ".assessment-predictors input:not([type=hidden])",
-      )
-      ?.focus();
+    }
+    continueEligible();
     return;
   }
   if (action === "loadRecordedIntake") {
@@ -359,6 +376,45 @@ export function handleClick(e: ActionEvent) {
       return render();
     }
     const r = S.result;
+    if (S.apiAccessToken) {
+      const screeningId = S.preAssessment?.screeningId;
+      if (!screeningId) {
+        msg("Save the current eligibility screening before saving this assessment.", true);
+        return render();
+      }
+      const payload = {
+        patient_id: r.pid, screening_id: screeningId, assessment_date: new Date().toISOString().slice(0, 10),
+        risk: r.risk, risk_band: r.band, risk_band_version: RISK_BAND_VERSION, model_version: "ILLUSTRATIVE-0.2",
+        inputs: { ...r.inputs, ageAtAssessment: String(r.ageAtAssessment), bmi: r.bmi.toFixed(1) },
+        explanation: createSnapshot(r, 0, S.user!.id).explanation,
+        guidance: (r.guidanceRules ?? []).map((rule) => rule.title + ": " + rule.steps).join("\n"),
+        guidance_rules: (r.guidanceRules ?? []).map((rule) => ({ ...rule })),
+        preassessment_version: SCREENING_VERSION,
+      };
+      void apiRequest<Record<string, unknown>>("/api/assessments", S.apiAccessToken, {
+        method: "POST", body: JSON.stringify(payload),
+      }).then((saved) => {
+        const record = {
+          ...saved,
+          id: Number(saved.id), pid: Number(saved.pid), uid: Number(saved.uid),
+          risk: Number(saved.risk), band: saved.band as AssessmentRecord["band"],
+          riskBandVersion: String(saved.riskBandVersion ?? RISK_BAND_VERSION),
+          date: String(saved.date), model: String(saved.model), inputs: saved.inputs as Record<string, string>,
+          explanation: String(saved.explanation), guidance: String(saved.guidance),
+          guidanceRules: saved.guidanceRules as AssessmentRecord["guidanceRules"],
+        } as AssessmentRecord;
+        records.push(record);
+        r.saved = true;
+        S.assessmentSavedNotice = Date.now();
+        log("Saved assessment AST-" + record.id);
+        msg("Assessment saved to the database.");
+        render();
+      }).catch((error) => {
+        msg(error instanceof Error ? `Assessment was not saved: ${error.message}` : "Assessment was not saved.", true);
+        render();
+      });
+      return;
+    }
     const rec = createSnapshot(
       r,
       Math.max(0, ...records.map((x) => x.id)) + 1,
@@ -517,10 +573,41 @@ export function handleSubmit(e: FormEvent) {
       msg("Invalid email/password, or account is inactive.", true);
       return render();
     }
-    S.user = u;
-    S.page = "Dashboard";
-    S.message = "";
-    log("Signed in successfully");
+    S.user = null;
+    S.apiAccessToken = null;
+    S.databaseMode = null;
+    S.message = "Connecting to the configured database…";
+    void (async () => {
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password: pass }),
+        });
+        if (!response.ok) throw new Error("Backend sign-in failed. Check the API account and database connection.");
+        const result = await response.json();
+        if (typeof result.access_token !== "string") throw new Error("The backend did not return an access token.");
+        const healthResponse = await fetch("/api/health");
+        if (!healthResponse.ok) throw new Error("The backend health check failed.");
+        const health = await healthResponse.json();
+        if (!health.database_connected || !["PostgreSQL", "SQLite"].includes(health.database_mode))
+          throw new Error("The configured database is unavailable.");
+        await loadBackendWorkspace(result.access_token, patients, records, intakes27);
+        S.apiAccessToken = result.access_token;
+        S.databaseMode = health.database_mode;
+        S.user = u;
+        S.page = "Dashboard";
+        S.message = "";
+        log("Signed in with persistent " + health.database_mode + " storage");
+      } catch (error) {
+        S.apiAccessToken = null;
+        S.databaseMode = null;
+        S.user = null;
+        S.message = error instanceof Error ? `Sign-in unavailable: ${error.message}` : "Sign-in unavailable: the backend or database could not be reached.";
+        S.error = true;
+      }
+      render();
+    })();
     return render();
   }
   if (form.id === "patientForm") {
@@ -556,6 +643,34 @@ export function handleSubmit(e: FormEvent) {
     if (pin && patients.some((p) => p.pin === pin && p.id !== existing?.id)) {
       msg("PhilHealth PIN already assigned to another patient.", true);
       return render();
+    }
+    if (S.apiAccessToken) {
+      const id = existing?.id;
+      const record = existing?.record || "PNT-" + String(Math.max(0, ...patients.map((p) => p.id)) + 1).padStart(6, "0");
+      const payload = {
+        record_number: record, first_name: d.first.trim(), middle_name: d.middle.trim(),
+        last_name: d.last.trim(), date_of_birth: d.dob, sex: d.sex,
+        locality: d.locality.trim(), facility: d.facility.trim() || "Community Health Center",
+        phone: d.phone, philhealth_pin: pin,
+      };
+      void apiRequest<Record<string, unknown>>(id ? `/api/patients/${id}` : "/api/patients", S.apiAccessToken, {
+        method: id ? "PUT" : "POST", body: JSON.stringify(payload),
+      }).then((saved) => {
+        const patient = patientFromApiResponse(saved as Parameters<typeof patientFromApiResponse>[0]);
+        if (id) {
+          const index = patients.findIndex((item) => item.id === id);
+          if (index >= 0) patients.splice(index, 1, patient);
+        } else patients.push(patient);
+        S.patientId = patient.id;
+        S.editPatient = null;
+        log(`${id ? "Updated" : "Registered"} patient ${patient.record}`);
+        msg("Patient profile saved to the database.");
+        render();
+      }).catch((error) => {
+        msg(error instanceof Error ? `Patient profile was not saved: ${error.message}` : "Patient profile was not saved.", true);
+        render();
+      });
+      return;
     }
     if (existing) {
       Object.assign(existing, d);

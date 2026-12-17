@@ -13,6 +13,8 @@ import { isRevealed } from "../state/permissions";
 import { P, patients, records, S } from "../state/store";
 import type { Patient } from "../types/domain";
 import { esc } from "../utils/format";
+import { IntakeHistory27 } from "../components/IntakeHistory27";
+import { ResearchPredictionHistory } from "../components/ResearchPredictionHistory";
 export function PatientsPage() {
   const list = patients.filter((p) =>
     p.record.toLowerCase().includes(S.query.trim().toLowerCase()),
@@ -65,6 +67,11 @@ export function PatientsPage() {
                       <tr>
                         <td>
                           <b className={"patient-code"}>{p.record}</b>
+                          {p.fictionalDemo && (
+                            <span className="demo-record-badge">
+                              Fictional demonstration
+                            </span>
+                          )}
                         </td>
                         <td>{patientIdent(p, false)}</td>
                         <td>{esc(p.facility)}</td>
@@ -237,6 +244,12 @@ export function PatientDetailsPage() {
         "Patient profile · Identifying information hidden by default",
         b("← Patients", "nav:Patient Management"),
       )}
+      {p.fictionalDemo && (
+        <p className="notice">
+          <strong>Fictional demonstration record.</strong> This record and any
+          attached Framingham prediction are for technical demonstration only.
+        </p>
+      )}
       <div className={"twocol"}>
         <div className={"panel"}>
           <h2>{"Patient identity"}</h2>
@@ -277,6 +290,8 @@ export function PatientDetailsPage() {
           </p>
         </div>
       </div>
+      <IntakeHistory27 patientId={p.id} />
+      {p.fictionalDemo && <ResearchPredictionHistory patientId={p.id} />}
       <div className={"panel"}>
         <h2>{"Assessment history"}</h2>
         {recordsTable(records.filter((r) => r.pid === p.id))}

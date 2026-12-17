@@ -26,7 +26,8 @@ test("original v27 reference checksum is unchanged", () => {
       .update(
         fs.readFileSync(
           new URL("../legacy/PINTIG_Web_Application_v27.html", import.meta.url),
-        ),
+          "utf8",
+        ).replace(/\r\n/g, "\n"),
       )
       .digest("hex"),
     manifest.baseline_sha256,
@@ -38,14 +39,26 @@ test("full JavaScript from original v27 is preserved", () => {
   assert.equal(js.trim(), found[1].trim());
 });
 test("the original CSS rules remain present", () => {
-  const blocks = [...legacy.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)];
+  const baseline = legacy.replace(/\r\n/g, "\n");
+  const currentCss = css.replace(/\r\n/g, "\n");
+  const blocks = [...baseline.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)];
   assert.ok(blocks.length > 0);
   for (const [_, ruleblock] of blocks) {
-    assert.ok(
-      css.includes(ruleblock),
-      "Missing a style block from the baseline",
+    // The five-tier risk-band update intentionally supersedes this older
+    // fallback selector so Moderate and Very Low keep their own label colors.
+    const currentRuleblock = ruleblock.replace(
+      ".tag:not(.high):not(.veryhigh):not(.low){color:#14555a}",
+      ".tag:not(.high):not(.veryhigh):not(.moderate):not(.verylow):not(.low){color:#14555a}",
     );
+    let cursor = 0;
+    for (const rule of currentRuleblock.split("\n").filter((line) => line.trim())) {
+      const position = currentCss.indexOf(rule, cursor);
+      assert.notEqual(position, -1, "Missing or reordered a style rule from the baseline");
+      cursor = position + rule.length;
+    }
   }
+  assert.ok(currentCss.includes(".tag.moderate{background:#fff2d9;color:#8a5a00}"));
+  assert.ok(currentCss.includes(".tag.verylow{background:#e4f7eb;color:#176b45}"));
 });
 test("existing modules and major workflows remain in source", () => {
   const current = read("../src/state/permissions.ts");

@@ -2,10 +2,13 @@
 
 Project repository: [alvs89/pintig-cvd-risk-assessment](https://github.com/alvs89/pintig-cvd-risk-assessment).
 
-A fully interactive **React + TypeScript + Vite + CSS** frontend preserving the
-PINTIG v27 design, branding, questionnaire, navigation and workflows. All records
-are fictional and remain in browser session memory. The original application is
-preserved unchanged in `legacy/PINTIG_Web_Application_v27.html`.
+A **React + TypeScript + Vite + CSS** frontend preserving the PINTIG v27 design,
+branding, questionnaire, navigation and workflows, integrated with a local
+FastAPI/PostgreSQL backend and an isolated seven-predictor Framingham RSF
+research demonstration. Authenticated patient, screening, questionnaire,
+ordinary-assessment, and research-history workflows persist through the API.
+The original application is preserved unchanged in
+`legacy/PINTIG_Web_Application_v27.html`.
 
 ## Run locally
 
@@ -28,6 +31,20 @@ npm run start:local
 `start:local` builds and serves the frontend on **http://127.0.0.1:5174/**.
 `npm run preview` also serves the built Vite application. The original standalone
 HTML can still be opened directly without installing dependencies.
+
+## Local research API (preliminary)
+
+The local API uses Python/FastAPI, SQLAlchemy, Psycopg, and Alembic. Its model
+artifact remains in the private local research harness, outside this repository.
+Use fictional records only. Framingham output is not validated for the Filipino
+population and is not for clinical decision-making. The 27-predictor model gate
+remains closed. See [the backend setup](backend/README.md),
+[the preliminary model audit](docs/PRELIMINARY_RSF_AUDIT.md), and the
+[P0 implementation checklist](docs/P0_IMPLEMENTATION_CHECKLIST.md).
+
+PostgreSQL 18 migrations, authenticated persistence, restart retrieval, actual R
+inference, and the isolated PostgreSQL integration test have been verified
+locally. See the checklist for detailed results.
 
 ## Configuration
 
@@ -67,8 +84,9 @@ them to browser code. Future backend settings belong in server-only configuratio
 | Administrator | `admin@pintig.demo` | `Admin123!` |
 | Healthcare Worker | `worker@pintig.demo` | `Worker123!` |
 
-Sign-in, account updates and role checks are frontend demonstrations. They do not
-provide production authentication or secure patient access. Use fictional data only.
+The local backend now provides authenticated demo accounts and role checks for
+fictional records. This remains a progress-check prototype, not a production
+clinical service. Use fictional data only.
 
 ## Project structure
 
@@ -133,10 +151,10 @@ cardiovascular event within 10 years, ages 35–70 at baseline, with non-CVD dea
 the intended competing event. Display categories use the unrounded probability:
 WHO 2019 display bands: Very Low <5%, Low 5–<10%, Moderate 10–<20%, High 20–<30%, Very High ≥30%, following the [WHO 2019 cardiovascular risk chart ranges](https://www.who.int/docs/default-source/ncds/19tlgh0153-appendix2.pdf). These bands label the illustrative PINTIG estimate only; PINTIG does not calculate the WHO risk model.
 
-No production Python/FastAPI backend or PostgreSQL database has been implemented.
-Local research datasets, R modeling scripts, and fitted research artifacts exist
-under `data/` and `analysis/`; participant data and generated model artifacts are
-excluded from Git. They do not power the primary illustrative frontend estimate.
+The local FastAPI/PostgreSQL integration is a progress-check prototype, not a
+production clinical service. A separate preliminary Framingham model is invoked
+only by the authenticated, fictional-patient research workflow. Local research
+datasets and model artifacts are excluded from Git and are not frontend assets.
 See [research analysis status](docs/RESEARCH_ANALYSIS_STATUS.md) for endpoint,
 synthetic-data, and evaluation limitations, and
 [known limitations](docs/KNOWN_LIMITATIONS.md) for application scope.
@@ -146,3 +164,14 @@ synthetic-data, and evaluation limitations, and
 New Risk Assessment collects source-referenced questionnaire responses and saves them for the session without risk calculation. Historical illustrative results remain available. The proposed schema is blocked from both existing calculators. See [assessment documentation](docs/assessment27/IMPLEMENTATION.md) for the 13-source review, 27-feature mapping, storage contract and unresolved scoring definitions. See [Feature Engineering Protocol v1.0](docs/feature_engineering/v1.0/PROTOCOL.md) and its generated [data dictionary](docs/feature_engineering/v1.0/data_dictionary.csv) for the equations, provenance, source review and dataset comparison. Earlier descriptions of live illustrative assessment calculation refer to the retained historical workflow.
 
 Current SES status: [Reference protocol 1.3](docs/feature_engineering/v1.3/SES_PROTOCOL.md). The old 50/50 formula is retired. Source responses and square-root-adjusted income bounds are retained; SES remains unavailable until suitable reference data and validated scoring parameters exist. Prediction remains disabled.
+
+## Local backend startup
+
+For the PostgreSQL-backed prototype, configure the ignored root `.env` using
+`.env.example`, then follow the database role creation, migrations, demo-account
+bootstrap, and two-terminal startup steps in [backend/README.md](backend/README.md).
+The frontend persists patients, screening, questionnaire snapshots, ordinary
+illustrative records, and separate research CIF history when backend login
+succeeds. Until a PostgreSQL run is completed, SQLite remains available for
+development tests. Use fictional records only; the preliminary research output
+is not clinically validated or authorized.

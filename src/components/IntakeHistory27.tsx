@@ -1,21 +1,28 @@
-import { FEATURE_NAMES27, QUESTIONS27, RETIRED_QUESTIONS27 } from "../services/assessment27";
+import {
+  FEATURE_NAMES27,
+  QUESTIONS27,
+  RETIRED_QUESTIONS27,
+} from "../services/assessment27";
 import { intakes27 } from "../state/intakes27";
 import { P, S } from "../state/store";
 
-export function IntakeHistory27() {
+export function IntakeHistory27({ patientId }: { patientId?: number } = {}) {
   if (!S.user?.active) return null;
-  const rows = intakes27.filter((record) =>
-    (P(record.patientId)?.record ?? "")
-      .toLowerCase()
-      .includes(S.query.toLowerCase()),
+  const rows = intakes27.filter(
+    (record) =>
+      (patientId === undefined || record.patientId === patientId) &&
+      (P(record.patientId)?.record ?? "")
+        .toLowerCase()
+        .includes(patientId === undefined ? S.query.toLowerCase() : ""),
   );
   if (!rows.length) return null;
   return (
     <section className="panel">
       <h2>Saved questionnaire responses</h2>
       <p>
-        Responses are retained for the current session. Fictional demonstration
-        responses are clearly identified and have no clinical risk estimate.
+        Saved questionnaire responses are retrieved from the authenticated
+        workspace. Questionnaire data is stored separately and does not imply a
+        compatible RSF result.
       </p>
       {rows.map((record) => (
         <details key={record.id} className="intake27-section">
@@ -28,12 +35,18 @@ export function IntakeHistory27() {
           </summary>
           <dl>
             {[...QUESTIONS27, ...RETIRED_QUESTIONS27]
-              .filter((question) => Object.hasOwn(record.rawResponses, question.id))
+              .filter((question) =>
+                Object.hasOwn(record.rawResponses, question.id),
+              )
               .map((question) => (
                 <div key={question.id} className="intake27-saved">
                   <dt>
-                    {question.sharedPrompt && <span>{question.sharedPrompt} &mdash; </span>}
-                    {question.context && <span>{question.context} &mdash; </span>}
+                    {question.sharedPrompt && (
+                      <span>{question.sharedPrompt} &mdash; </span>
+                    )}
+                    {question.context && (
+                      <span>{question.context} &mdash; </span>
+                    )}
                     {question.text}
                     {question.unit && ` (${question.unit})`}
                   </dt>
@@ -46,7 +59,10 @@ export function IntakeHistory27() {
                 </div>
               ))}
           </dl>
-          <p>{record.incomplete.length} applicable fields unanswered at save time.</p>
+          <p>
+            {record.incomplete.length} applicable fields unanswered at save
+            time.
+          </p>
           <h3>Calculated predictors and provenance</h3>
           <dl className="intake27-derived">
             {FEATURE_NAMES27.map((name) => {

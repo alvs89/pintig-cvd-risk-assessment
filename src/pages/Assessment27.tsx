@@ -127,7 +127,7 @@ export function Assessment27Page() {
       });
     else change();
   };
-  const saveResponses = () => {
+  const saveResponses = async () => {
     if (!finalStep) return;
     S.assessmentSavedNotice = 0;
     if (!p) {
@@ -137,13 +137,27 @@ export function Assessment27Page() {
     }
     try {
       const record = createIntake27(S.user, p, S.preAssessment, answers);
-      intakes27.push({ ...record, id: intakes27.length + 1 });
+      let savedRecord = { ...record, id: intakes27.length + 1 };
+      if (S.apiAccessToken) {
+        const screeningId = S.preAssessment?.screeningId;
+        if (!screeningId) throw new Error("The eligibility screening is not saved in the database. Repeat the screening before saving responses.");
+        const response = await fetch("/api/intakes", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${S.apiAccessToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_id: p.id, screening_id: screeningId, snapshot: record }),
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(typeof body.detail === "string" ? body.detail : "Questionnaire responses could not be saved.");
+        }
+        const persisted = await response.json();
+        savedRecord = { ...record, id: persisted.id };
+      }
+      intakes27.push(savedRecord);
       S.assessmentSavedNotice = Date.now();
       S.result = null;
       log("Saved questionnaire responses for " + p.record);
-      msg(
-        "Questionnaire responses saved for this session. No risk estimate was calculated.",
-      );
+      msg(`${S.apiAccessToken ? "Questionnaire responses saved to the database." : "Questionnaire responses saved for this session."} No risk estimate was calculated.`);
       render();
     } catch (error) {
       msg((error as Error).message, true);

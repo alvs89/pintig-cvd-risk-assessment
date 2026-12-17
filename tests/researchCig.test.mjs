@@ -4,6 +4,7 @@ import { age } from "../src/utils/format.ts";
 import { patients } from "../src/state/store.ts";
 import {
   researchInputsFor,
+  summarizeTemporalRisk,
   verifyResearchCif,
   isFictionalIntakePatient,
 } from "../src/services/researchCig.ts";
@@ -162,6 +163,26 @@ test("a separately supplied model CIF is checked at every point", () => {
   assert.equal(output.annual[9].probability, 0.15);
   assert.equal(output.points.at(-1).year, 10);
   assert.equal(output.annual[4].probability, 0.05);
+  assert.equal(output.temporal.risk5, 0.05);
+  assert.equal(output.temporal.risk10, 0.15);
+  assert.equal(output.temporal.largestAnnualIncrease.increase, 0.03);
+  assert.deepEqual(output.temporal.largestAnnualIncrease.intervals, [{ startYear: 8, endYear: 9 }]);
+});
+
+test("temporal summary preserves tied extrema and valid zero increases", () => {
+  const flat = Array.from({ length: 10 }, (_, i) => ({ year: i + 1, probability: 0 }));
+  const zero = summarizeTemporalRisk(flat);
+  assert.equal(zero.risk5, 0);
+  assert.equal(zero.risk10, 0);
+  assert.equal(zero.largestAnnualIncrease.increase, 0);
+  assert.equal(zero.largestAnnualIncrease.intervals.length, 10);
+  assert.equal(zero.smallestAnnualIncrease.intervals.length, 10);
+  const tied = summarizeTemporalRisk(Array.from({ length: 10 }, (_, i) => ({ year: i + 1, probability: i < 2 ? 0.02 : i < 4 ? 0.04 : 0.04 })));
+  assert.equal(tied.largestAnnualIncrease.increase, 0.02);
+  assert.deepEqual(tied.largestAnnualIncrease.intervals, [{ startYear: 0, endYear: 1 }, { startYear: 2, endYear: 3 }]);
+  assert.throws(() => summarizeTemporalRisk(flat.slice(1)), RangeError);
+  const decreasing = [...flat]; decreasing[3] = { year: 4, probability: -0.1 };
+  assert.throws(() => summarizeTemporalRisk(decreasing), RangeError);
 });
 
 test("reject identity, endpoint, time, decreasing CIF, mismatch, or missing years", () => {

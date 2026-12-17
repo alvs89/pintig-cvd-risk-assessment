@@ -99,6 +99,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         </main>
         <footer className="footer">
           PINTIG • Cardiovascular Risk Assessment &amp; Decision Support
+          <span className="database-mode" role="status">Persistent database: {S.databaseMode ?? "Disconnected"}</span>
         </footer>
       </div>
     </div>

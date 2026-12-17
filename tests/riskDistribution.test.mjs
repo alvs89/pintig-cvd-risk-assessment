@@ -44,6 +44,14 @@ test("empty and single records preserve zero categories", () => {
     [0, 0, 100, 0, 0],
   );
 });
+test("records without classification provenance are excluded without reclassification", () => {
+  const d = riskDistribution([
+    record(0.16, "Moderate", { riskBandVersion: undefined }),
+  ]);
+  assert.equal(d.total, 0);
+  assert.equal(d.excluded, 1);
+  assert.ok(d.categories.every((row) => row.count === 0));
+});
 test("legacy bands are validated with their original cutoffs and grouped by current display bands", () => {
   const d = riskDistribution([
     record(0.05, "Moderate", { riskBandVersion: "PINTIG-BANDS-1.0" }),
