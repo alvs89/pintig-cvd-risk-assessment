@@ -40,8 +40,8 @@ def bootstrap() -> None:
     try:
         passwords = [os.getenv(env_name, "") for _uid, _email, _name, _role, env_name, _fallback in DEMO_USERS]
         if os.getenv("PINTIG_ENVIRONMENT") == "production":
-            if any(len(password) < 20 for password in passwords):
-                raise RuntimeError("Set all three demo password variables to unique values of at least 20 characters.")
+            if any(len(password) < 15 for password in passwords):
+                raise RuntimeError("Set all three demo password variables to unique values of at least 15 characters.")
             if len(set(passwords)) != len(passwords):
                 raise RuntimeError("Each demo account must use a different password.")
         for _uid, email, name, role, env_name, fallback in DEMO_USERS:

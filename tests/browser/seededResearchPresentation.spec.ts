@@ -60,6 +60,15 @@ test("saved fictional RSF records populate a separate dashboard and patient prof
   await page.getByRole("button", { name: "New risk assessment", exact: true }).click();
   const loadResponses = page.getByTestId("load-saved-responses");
   await expect(loadResponses).toBeEnabled();
+  const loadRow = page.locator(".saved-response-actions");
+  const eligibilityHeading = page.getByRole("heading", { name: "Eligibility and Safety Check" });
+  const [loadRowBox, eligibilityHeadingBox] = await Promise.all([
+    loadRow.boundingBox(),
+    eligibilityHeading.boundingBox(),
+  ]);
+  expect(loadRowBox).not.toBeNull();
+  expect(eligibilityHeadingBox).not.toBeNull();
+  expect(eligibilityHeadingBox!.y).toBeGreaterThanOrEqual(loadRowBox!.y + loadRowBox!.height + 8);
   await loadResponses.click();
   await page.locator("#assessment-section-shortcut").selectOption({ label: "Measurements" });
   const systolic = page.getByRole("textbox", { name: /Systolic #1 \(mmHg\)/ });
